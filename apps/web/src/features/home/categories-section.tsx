@@ -1,10 +1,10 @@
 import { CategoryCard } from '@/components/catalog/category-card';
 import { SectionHeading } from '@/components/catalog/section-heading';
-import { getArticleCounts } from '@/features/articles/queries';
+import { getTrackCounts } from '@/features/articles/queries';
 import { CATEGORIES } from '@/features/catalog/categories';
 
 export async function CategoriesSection() {
-  const counts = await getArticleCounts();
+  const counts = await getTrackCounts();
 
   return (
     <section
@@ -19,11 +19,7 @@ export async function CategoriesSection() {
       />
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {CATEGORIES.map((category) => (
-          <CategoryCard
-            key={category.slug}
-            category={category}
-            articleCount={counts[category.slug]}
-          />
+          <CategoryCard key={category.slug} category={category} counts={counts[category.slug]} />
         ))}
       </div>
     </section>

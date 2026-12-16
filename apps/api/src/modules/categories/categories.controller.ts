@@ -11,7 +11,7 @@ export class CategoriesController {
   constructor(private readonly categories: CategoriesRepository) {}
 
   @Get()
-  @ApiOperation({ summary: 'List categories with published article counts' })
+  @ApiOperation({ summary: 'List categories with published article, problem and question counts' })
   @ApiOkEnvelope(CategoryDto, { isArray: true })
   list(): Promise<CategorySummary[]> {
     return this.categories.findAll();

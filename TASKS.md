@@ -104,7 +104,7 @@ Status: **Phases 1 to 7 are built. Launch steps that need your accounts or decis
 These need your accounts or decisions.
 
 - [ ] Choose an API host
-- [ ] Create the hosted Supabase project and your administrator (`docs/ADMIN.md`)
+- [x] Create the hosted Supabase project and your administrator (`docs/ADMIN.md`)
 - [ ] Deploy web and API, configure backendmasters.in (`docs/DEPLOYMENT.md`)
 - [ ] Write or import launch content: articles, problems and questions
 - [ ] Contact address on `/about` and in the footer, if you want one beyond social links
@@ -117,6 +117,7 @@ These need your accounts or decisions.
 - [x] Random question, within the current filters
 - [x] Practice mode: write your answer, then check it. Saved in the browser
 - [x] Apply the migration to hosted Supabase
+- [x] Track cards count DSA problems and interview questions, not only articles
 
 ## After launch
 
@@ -127,5 +128,4 @@ These need your accounts or decisions.
 - [ ] Multi-factor sign-in for administrators
 - [ ] Rate limits on search, and on sign-in per user rather than per server address
 - [ ] A content security policy
-- [ ] Count DSA problems and questions on their homepage track cards, which only count articles
 - [ ] Keep the language choice across DSA problems

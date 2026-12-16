@@ -8,7 +8,7 @@ import {
   InterviewIllustration,
   KafkaIllustration,
 } from '@/components/illustrations';
-import { getArticleCounts } from '@/features/articles/queries';
+import { getTrackCounts } from '@/features/articles/queries';
 import { CATEGORIES, getCategory } from '@/features/catalog/categories';
 import { LEARNING_PATHS, type LearningPath } from '@/features/catalog/paths';
 import { pageMetadata } from '@/features/seo/metadata';
@@ -86,7 +86,7 @@ function Route({ path }: { path: LearningPath }) {
 }
 
 export default async function LearnPage() {
-  const counts = await getArticleCounts();
+  const counts = await getTrackCounts();
 
   return (
     <>
@@ -116,7 +116,7 @@ export default async function LearnPage() {
               <CategoryCard
                 key={category.slug}
                 category={category}
-                articleCount={counts[category.slug]}
+                counts={counts[category.slug]}
               />
             ))}
           </div>

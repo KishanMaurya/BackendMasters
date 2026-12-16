@@ -1,4 +1,4 @@
-import { getArticleCounts, getArticlesByCategory, getFeaturedArticles } from './queries';
+import { getTrackCounts, getArticlesByCategory, getFeaturedArticles } from './queries';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('@/lib/env', () => ({ env: { API_URL: 'http://api.test/api/v1' } }));
@@ -37,10 +37,18 @@ describe('article queries', () => {
   });
 
   it('maps category counts by slug, and omits them on failure', async () => {
-    vi.stubGlobal('fetch', respond(200, { data: [{ slug: 'dsa', articleCount: 3 }], meta: {} }));
-    await expect(getArticleCounts()).resolves.toEqual({ dsa: 3 });
+    vi.stubGlobal(
+      'fetch',
+      respond(200, {
+        data: [{ slug: 'dsa', name: 'DSA', articleCount: 3, problemCount: 8, questionCount: 0 }],
+        meta: {},
+      }),
+    );
+    await expect(getTrackCounts()).resolves.toEqual({
+      dsa: { articleCount: 3, problemCount: 8, questionCount: 0 },
+    });
 
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')));
-    await expect(getArticleCounts()).resolves.toEqual({});
+    await expect(getTrackCounts()).resolves.toEqual({});
   });
 });

@@ -1,21 +1,27 @@
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { CATEGORY_ILLUSTRATIONS } from '@/components/illustrations';
+import type { TrackCounts } from '@/features/articles/queries';
 import type { Category } from '@/features/catalog/categories';
 
-/** Shows articles once they exist, and the planned topic count until then. */
-export function contentLabel(articleCount: number | undefined, topicCount: number): string {
-  if (articleCount) return `${articleCount} ${articleCount === 1 ? 'article' : 'articles'}`;
-  return `${topicCount} topics`;
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
-export function CategoryCard({
-  category,
-  articleCount,
-}: {
-  category: Category;
-  articleCount?: number;
-}) {
+/**
+ * Shows what's published, problems and questions first since they're what those tracks are for,
+ * and the planned topic count until anything is.
+ */
+export function contentLabel(counts: TrackCounts | undefined, topicCount: number): string {
+  const parts = [
+    counts?.problemCount ? plural(counts.problemCount, 'problem') : null,
+    counts?.questionCount ? plural(counts.questionCount, 'question') : null,
+    counts?.articleCount ? plural(counts.articleCount, 'article') : null,
+  ].filter((part) => part !== null);
+  return parts.length > 0 ? parts.join(' · ') : plural(topicCount, 'topic');
+}
+
+export function CategoryCard({ category, counts }: { category: Category; counts?: TrackCounts }) {
   const Illustration = CATEGORY_ILLUSTRATIONS[category.slug];
   const Icon = category.icon;
 
@@ -44,7 +50,7 @@ export function CategoryCard({
           {category.description}
         </p>
         <div className="flex items-center justify-between pt-3 font-mono text-xs text-muted-foreground">
-          {contentLabel(articleCount, category.topics.length)}
+          {contentLabel(counts, category.topics.length)}
           <ArrowRight
             aria-hidden
             className="size-4 transition-[transform,color] duration-(--motion-base) ease-(--ease-out) group-hover:translate-x-1 group-hover:text-primary"

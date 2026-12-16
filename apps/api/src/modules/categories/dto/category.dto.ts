@@ -13,4 +13,13 @@ export class CategoryDto implements CategorySummary {
 
   @ApiProperty({ description: 'Published articles in this category', example: 4 })
   articleCount: number;
+
+  @ApiProperty({ description: 'Published DSA problems. 0 outside the DSA track', example: 12 })
+  problemCount: number;
+
+  @ApiProperty({
+    description: 'Published interview questions. 0 outside the interview track',
+    example: 9,
+  })
+  questionCount: number;
 }

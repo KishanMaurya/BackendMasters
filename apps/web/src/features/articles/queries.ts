@@ -62,14 +62,22 @@ export async function getArticlesByCategory(slug: CategorySlug): Promise<Article
   return listArticles({ category: slug, pageSize: '50' });
 }
 
+/** Published articles, problems and questions on a track card. */
+export type TrackCounts = Pick<CategorySummary, 'articleCount' | 'problemCount' | 'questionCount'>;
+
 /** Counts are a small enhancement, so a failure simply leaves them out. */
-export async function getArticleCounts(): Promise<Partial<Record<CategorySlug, number>>> {
+export async function getTrackCounts(): Promise<Partial<Record<CategorySlug, TrackCounts>>> {
   'use cache';
   cacheLife('hours');
   cacheTag(CONTENT_CACHE_TAG);
   try {
     const { data } = await apiFetch<CategorySummary[]>('/categories');
-    return Object.fromEntries(data.map(({ slug, articleCount }) => [slug, articleCount]));
+    return Object.fromEntries(
+      data.map(({ slug, articleCount, problemCount, questionCount }) => [
+        slug,
+        { articleCount, problemCount, questionCount },
+      ]),
+    );
   } catch {
     retrySoon();
     return {};
