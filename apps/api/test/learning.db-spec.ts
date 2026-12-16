@@ -122,9 +122,45 @@ describe('Learning modules (local Supabase)', () => {
 
     it('combines every filter', async () => {
       const { body } = await get(
-        '/interview-questions?technology=Node.js&topic=Concurrency&difficulty=medium&interviewCategory=Concepts',
+        '/interview-questions?technology=Node.js&topic=Concurrency&level=mid&interviewCategory=Concepts',
       ).expect(200);
       expect(slugs(body)).toEqual(['node-event-loop']);
+    });
+
+    it('filters by level, and reports level and sources', async () => {
+      const junior = await get('/interview-questions?level=junior&pageSize=50').expect(200);
+      expect(junior.body.data.length).toBeGreaterThan(0);
+      expect(
+        junior.body.data.every((item: InterviewQuestionSummary) => item.level === 'junior'),
+      ).toBe(true);
+      await get('/interview-questions?level=hard').expect(400);
+
+      const { body } = await get('/interview-questions/node-event-loop').expect(200);
+      expect(body.data.level).toBe('mid');
+      expect(body.data.sources).toHaveLength(2);
+      expect(body.data.sources[0].url).toMatch(/^https:\/\/nodejs\.org\//);
+      expect(body.data).not.toHaveProperty('difficulty');
+    });
+
+    it('picks a random published question within the filters', async () => {
+      const seen = new Set<string>();
+      for (let attempt = 0; attempt < 12; attempt += 1) {
+        const { body } = await get('/interview-questions/random?level=junior').expect(200);
+        seen.add(body.data.slug);
+      }
+      const junior = await get('/interview-questions?level=junior&pageSize=50').expect(200);
+      expect([...seen].every((slug) => slugs(junior.body).includes(slug))).toBe(true);
+
+      const only = await get(
+        '/interview-questions/random?technology=Node.js&topic=Concurrency',
+      ).expect(200);
+      expect(only.body.data.slug).toBe('node-event-loop');
+    });
+
+    it('answers 404 when nothing matches, and never picks a draft', async () => {
+      await get('/interview-questions/random?topic=Streams').expect(404);
+      await get('/interview-questions/random?q=zzzznothing').expect(404);
+      await get('/interview-questions/random?level=nope').expect(400);
     });
 
     it('hides drafts from lists, search and facets', async () => {
@@ -242,12 +278,13 @@ describe('Learning modules (local Supabase)', () => {
       technology: 'Spec',
       topic: 'Testing',
       interviewCategory: '  ',
-      difficulty: 'easy',
+      level: 'senior',
       shortAnswer: '',
       detailedExplanation: '',
       practicalExample: '',
       codeExample: '',
       codeLanguage: 'go',
+      sources: [{ title: '  Envoy health checking  ', url: 'https://www.envoyproxy.io/docs/' }],
       relatedQuestionIds: [],
     };
 
@@ -257,6 +294,10 @@ describe('Learning modules (local Supabase)', () => {
       expect(question.interviewCategory).toBeNull();
       // A language means nothing without code.
       expect(question.codeLanguage).toBeNull();
+      expect(question.level).toBe('senior');
+      expect(question.sources).toEqual([
+        { title: 'Envoy health checking', url: 'https://www.envoyproxy.io/docs/' },
+      ]);
       await get('/interview-questions/db-spec-question').expect(404);
     });
 
@@ -271,6 +312,8 @@ describe('Learning modules (local Supabase)', () => {
       expect(saved.body.data.result.shortAnswer).toBe('An answer');
 
       await asAdmin('post', `/admin/interview-questions/${question.id}/publish`).expect(200);
+      const live = await get('/interview-questions/db-spec-question').expect(200);
+      expect(live.body.data.sources).toHaveLength(1);
       const facets = await get('/interview-questions/facets').expect(200);
       expect(facets.body.data.technologies).toContain('Spec');
 

@@ -1,7 +1,6 @@
-import type { Difficulty } from '@backendmasters/shared';
+import { EXPERIENCE_LEVELS, type ExperienceLevel } from '@backendmasters/shared';
 
 export const QUESTIONS_PER_PAGE = 20;
-const DIFFICULTIES: readonly Difficulty[] = ['easy', 'medium', 'hard'];
 const MAX_QUERY_LENGTH = 100;
 const MAX_FACET_LENGTH = 60;
 
@@ -10,7 +9,7 @@ export interface InterviewFilters {
   q?: string;
   technology?: string;
   topic?: string;
-  difficulty?: Difficulty;
+  level?: ExperienceLevel;
   interviewCategory?: string;
 }
 
@@ -39,9 +38,9 @@ export function parseInterviewFilters(raw: RawParams): InterviewFilters {
   const topic = facet(raw.topic);
   if (topic) filters.topic = topic;
 
-  const difficulty = first(raw.difficulty);
-  if (DIFFICULTIES.includes(difficulty as Difficulty))
-    filters.difficulty = difficulty as Difficulty;
+  const level = first(raw.level);
+  if (EXPERIENCE_LEVELS.includes(level as ExperienceLevel))
+    filters.level = level as ExperienceLevel;
 
   const interviewCategory = facet(raw.category);
   if (interviewCategory) filters.interviewCategory = interviewCategory;
@@ -54,7 +53,7 @@ function shared(filters: Partial<InterviewFilters>): URLSearchParams {
   if (filters.q) params.set('q', filters.q);
   if (filters.technology) params.set('technology', filters.technology);
   if (filters.topic) params.set('topic', filters.topic);
-  if (filters.difficulty) params.set('difficulty', filters.difficulty);
+  if (filters.level) params.set('level', filters.level);
   return params;
 }
 
@@ -64,6 +63,21 @@ export function interviewHref(filters: Partial<InterviewFilters>): string {
   if (filters.page && filters.page > 1) params.set('page', String(filters.page));
   const query = params.toString();
   return query ? `/interview-questions?${query}` : '/interview-questions';
+}
+
+/** Picks a question on the server and redirects to it, keeping the filters but not the page. */
+export function interviewRandomHref(filters: Partial<InterviewFilters>): string {
+  const params = shared(filters);
+  if (filters.interviewCategory) params.set('category', filters.interviewCategory);
+  const query = params.toString();
+  return query ? `/interview-questions/random?${query}` : '/interview-questions/random';
+}
+
+export function interviewRandomApiPath(filters: Partial<InterviewFilters>): string {
+  const params = shared(filters);
+  if (filters.interviewCategory) params.set('interviewCategory', filters.interviewCategory);
+  const query = params.toString();
+  return query ? `/interview-questions/random?${query}` : '/interview-questions/random';
 }
 
 export function interviewApiPath(filters: InterviewFilters): string {

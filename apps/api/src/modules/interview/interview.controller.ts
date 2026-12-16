@@ -10,9 +10,11 @@ import { Paginated } from '../../common/http/paginated.js';
 import { SlugParam } from '../articles/dto/slug.param.js';
 import {
   InterviewFacetsDto,
+  InterviewFilterQuery,
   InterviewQuestionDetailDto,
   InterviewQuestionSummaryDto,
   ListInterviewQuestionsQuery,
+  RandomQuestionDto,
 } from './dto/interview.dto.js';
 import { InterviewRepository } from './interview.repository.js';
 
@@ -44,6 +46,16 @@ export class InterviewController {
   @ApiOkEnvelope(InterviewFacetsDto)
   facets(): Promise<InterviewFacets> {
     return this.questions.findFacets();
+  }
+
+  @Get('random')
+  @ApiOperation({ summary: 'Pick one published question at random, within the filters' })
+  @ApiOkEnvelope(RandomQuestionDto)
+  @ApiNotFoundResponse({ description: 'No published question matches the filters' })
+  async random(@Query() query: InterviewFilterQuery): Promise<RandomQuestionDto> {
+    const slug = await this.questions.findRandomSlug(query);
+    if (!slug) throw new NotFoundException('No question matches');
+    return { slug };
   }
 
   @Get(':slug')

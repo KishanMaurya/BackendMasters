@@ -354,3 +354,14 @@
   --xy-controls-button-border-color: var(--border);
   --xy-attribution-background-color: transparent;
 }
+
+/* Interview practice mode. The attribute is set before first paint by PRACTICE_INIT_SCRIPT. */
+.bm-practice-panel {
+  display: none;
+}
+:root[data-practice] .bm-practice-panel {
+  display: block;
+}
+:root[data-practice] .bm-answer:not([data-revealed]) {
+  display: none;
+}

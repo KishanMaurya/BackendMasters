@@ -294,6 +294,7 @@ export const CATEGORIES: readonly Category[] = [
       'Detailed explanation',
       'Practical example',
       'Code example, where it helps',
+      'Sources behind the answer',
       'Related questions',
     ],
     related: ['dsa', 'system-design'],

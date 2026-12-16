@@ -1,7 +1,7 @@
 -- Proves the access rules from docs/ARCHITECTURE.md §4. Run with: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(53);
+select plan(58);
 
 -- Fixtures, created as the privileged test role.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -29,8 +29,8 @@ insert into public.article_tags (article_id, tag_id) values
 insert into public.dsa_problems (slug, title, category_id, topic, difficulty, problem_statement, status) values
   ('test-dsa-draft', 'Draft problem', (select id from public.categories where slug = 'dsa'), 'Arrays', 'easy', 'x', 'draft');
 
-insert into public.interview_questions (slug, title, category_id, technology, topic, difficulty, short_answer, status) values
-  ('test-q-draft', 'Draft question', (select id from public.categories where slug = 'dsa'), 'Java', 'JVM', 'easy', 'x', 'draft');
+insert into public.interview_questions (slug, title, category_id, technology, topic, level, short_answer, status) values
+  ('test-q-draft', 'Draft question', (select id from public.categories where slug = 'dsa'), 'Java', 'JVM', 'junior', 'x', 'draft');
 
 insert into public.article_views (article_id) values ('00000000-0000-0000-0000-000000000001');
 
@@ -262,9 +262,36 @@ select throws_ok(
 );
 select throws_ok(
   $$ insert into public.interview_questions
-       (slug, title, category_id, technology, topic, difficulty, short_answer)
-     values ('facets', 'Reserved', (select id from public.categories where slug = 'dsa'), 'x', 'x', 'easy', 'x') $$,
+       (slug, title, category_id, technology, topic, level, short_answer)
+     values ('facets', 'Reserved', (select id from public.categories where slug = 'dsa'), 'x', 'x', 'junior', 'x') $$,
   '23514', null, 'a reserved question slug is refused by the database'
+);
+select throws_ok(
+  $$ insert into public.interview_questions
+       (slug, title, category_id, technology, topic, level, short_answer)
+     values ('random', 'Reserved', (select id from public.categories where slug = 'dsa'), 'x', 'x', 'junior', 'x') $$,
+  '23514', null, 'the random route is reserved as a question slug'
+);
+select throws_ok(
+  $$ update public.interview_questions
+     set sources = '[{"title": "x", "url": "javascript:alert(1)"}]'
+     where slug = 'test-q-draft' $$,
+  '23514', null, 'a source must be a web address'
+);
+select throws_ok(
+  $$ update public.interview_questions set sources = '{"title": "x"}' where slug = 'test-q-draft' $$,
+  '23514', null, 'sources must be a list'
+);
+select lives_ok(
+  $$ update public.interview_questions
+     set sources = '[{"title": "Envoy health checking", "url": "https://www.envoyproxy.io/"}]'
+     where slug = 'test-q-draft' $$,
+  'a well-formed source is accepted'
+);
+select is(
+  (select level from public.interview_questions where slug = 'test-q-draft'),
+  'junior'::public.experience_level,
+  'questions carry an experience level'
 );
 select ok(
   exists (select 1 from public.tags where slug = 'rate-limiter'),

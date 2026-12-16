@@ -15,6 +15,21 @@ export type CategorySlug = (typeof CATEGORY_SLUGS)[number];
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
+/** Who an interview question is for. */
+export type ExperienceLevel = 'junior' | 'mid' | 'senior';
+export const EXPERIENCE_LEVELS: readonly ExperienceLevel[] = ['junior', 'mid', 'senior'];
+export const EXPERIENCE_LEVEL_LABELS: Record<ExperienceLevel, string> = {
+  junior: 'Junior',
+  mid: 'Mid',
+  senior: 'Senior',
+};
+
+/** Where an answer's claims come from. */
+export interface QuestionSource {
+  title: string;
+  url: string;
+}
+
 export interface ArticleSummary {
   id: string;
   slug: string;
@@ -132,7 +147,7 @@ export interface InterviewQuestionSummary {
   technology: string;
   topic: string;
   interviewCategory: string | null;
-  difficulty: Difficulty;
+  level: ExperienceLevel;
   shortAnswer: string;
 }
 
@@ -141,6 +156,7 @@ export interface InterviewQuestionDetail extends InterviewQuestionSummary {
   practicalExample: string;
   codeExample: string | null;
   codeLanguage: string | null;
+  sources: QuestionSource[];
   related: InterviewQuestionSummary[];
   publishedAt: string;
   updatedAt: string;

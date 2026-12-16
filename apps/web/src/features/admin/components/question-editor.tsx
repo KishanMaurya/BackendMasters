@@ -1,11 +1,15 @@
 'use client';
 
+import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
-import type {
-  AdminInterviewQuestion,
-  Difficulty,
-  InterviewQuestionInput,
+import {
+  EXPERIENCE_LEVEL_LABELS,
+  EXPERIENCE_LEVELS,
+  type AdminInterviewQuestion,
+  type ExperienceLevel,
+  type InterviewQuestionInput,
 } from '@backendmasters/shared';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { cn } from '@/lib/utils';
 import {
   deleteInterviewQuestion,
@@ -21,6 +25,7 @@ import { LearningEditorHeader } from './learning-editor-header';
 import { useLearningEditor } from './use-learning-editor';
 
 const CODE_LANGUAGES = ['javascript', 'typescript', 'go', 'java', 'python', 'sql', 'bash', 'json'];
+const MAX_SOURCES = 10;
 
 function toInput(question: AdminInterviewQuestion | null): InterviewQuestionInput {
   return {
@@ -29,12 +34,13 @@ function toInput(question: AdminInterviewQuestion | null): InterviewQuestionInpu
     technology: question?.technology ?? '',
     topic: question?.topic ?? '',
     interviewCategory: question?.interviewCategory ?? '',
-    difficulty: question?.difficulty ?? 'easy',
+    level: question?.level ?? 'mid',
     shortAnswer: question?.shortAnswer ?? '',
     detailedExplanation: question?.detailedExplanation ?? '',
     practicalExample: question?.practicalExample ?? '',
     codeExample: question?.codeExample ?? '',
     codeLanguage: question?.codeLanguage ?? '',
+    sources: question?.sources ?? [],
     relatedQuestionIds: question?.relatedQuestionIds ?? [],
   };
 }
@@ -160,16 +166,23 @@ export function QuestionEditor({
           'Interview category',
           'Optional, for example Concepts or Scenario.',
         )}
-        <Field id="difficulty" label="Difficulty" error={errors.difficulty}>
+        <Field
+          id="level"
+          label="Level"
+          hint="Who the question is for. Readers filter by it."
+          error={errors.level}
+        >
           <select
-            id="difficulty"
-            value={input.difficulty}
-            onChange={(event) => update('difficulty', event.target.value as Difficulty)}
+            id="level"
+            value={input.level}
+            onChange={(event) => update('level', event.target.value as ExperienceLevel)}
             className={INPUT_CLASS}
           >
-            <option value="easy">Easy</option>
-            <option value="medium">Medium</option>
-            <option value="hard">Hard</option>
+            {EXPERIENCE_LEVELS.map((level) => (
+              <option key={level} value={level}>
+                {EXPERIENCE_LEVEL_LABELS[level]}
+              </option>
+            ))}
           </select>
         </Field>
       </div>
@@ -205,6 +218,73 @@ export function QuestionEditor({
           />
         </Field>
       </div>
+
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-medium">Sources</legend>
+        <p className="text-xs text-muted-foreground">
+          Documentation, papers or talks the answer relies on. Shown under the answer.
+        </p>
+        {input.sources.map((source, index) => (
+          <div key={index} className="grid gap-2 rounded-xl border bg-card p-3 md:grid-cols-2">
+            <input
+              aria-label={`Source ${index + 1} title`}
+              placeholder="Title, for example Health checking, Envoy docs"
+              value={source.title}
+              onChange={(event) =>
+                update(
+                  'sources',
+                  input.sources.map((row, position) =>
+                    position === index ? { ...row, title: event.target.value } : row,
+                  ),
+                )
+              }
+              className={INPUT_CLASS}
+            />
+            <div className="flex gap-2">
+              <input
+                type="url"
+                inputMode="url"
+                aria-label={`Source ${index + 1} web address`}
+                placeholder="https://"
+                value={source.url}
+                onChange={(event) =>
+                  update(
+                    'sources',
+                    input.sources.map((row, position) =>
+                      position === index ? { ...row, url: event.target.value } : row,
+                    ),
+                  )
+                }
+                className={cn(INPUT_CLASS, 'font-mono')}
+              />
+              <button
+                type="button"
+                aria-label={`Remove source ${index + 1}`}
+                onClick={() =>
+                  update(
+                    'sources',
+                    input.sources.filter((_, position) => position !== index),
+                  )
+                }
+                className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+              >
+                <X aria-hidden />
+              </button>
+            </div>
+          </div>
+        ))}
+        {input.sources.length < MAX_SOURCES && (
+          <button
+            type="button"
+            onClick={() => update('sources', [...input.sources, { title: '', url: '' }])}
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          >
+            <Plus aria-hidden />
+            Add source
+          </button>
+        )}
+        {errors.sources && <p className="text-xs text-destructive">{errors.sources}</p>}
+      </fieldset>
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Related questions</legend>

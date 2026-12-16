@@ -316,15 +316,16 @@ export type Database = {
           code_language: string | null;
           created_at: string;
           detailed_explanation: string;
-          difficulty: Database['public']['Enums']['difficulty_level'];
           id: string;
           interview_category: string | null;
+          level: Database['public']['Enums']['experience_level'];
           practical_example: string;
           published_at: string | null;
           related_question_ids: string[];
           search: unknown;
           short_answer: string;
           slug: string;
+          sources: NonNullable<Json>;
           status: Database['public']['Enums']['content_status'];
           technology: string;
           title: string;
@@ -338,15 +339,16 @@ export type Database = {
           code_language?: string | null;
           created_at?: string;
           detailed_explanation?: string;
-          difficulty: Database['public']['Enums']['difficulty_level'];
           id?: string;
           interview_category?: string | null;
+          level?: Database['public']['Enums']['experience_level'];
           practical_example?: string;
           published_at?: string | null;
           related_question_ids?: string[];
           search?: never;
           short_answer: string;
           slug: string;
+          sources?: NonNullable<Json>;
           status?: Database['public']['Enums']['content_status'];
           technology: string;
           title: string;
@@ -359,15 +361,16 @@ export type Database = {
           code_language?: string | null;
           created_at?: string;
           detailed_explanation?: string;
-          difficulty?: Database['public']['Enums']['difficulty_level'];
           id?: string;
           interview_category?: string | null;
+          level?: Database['public']['Enums']['experience_level'];
           practical_example?: string;
           published_at?: string | null;
           related_question_ids?: string[];
           search?: never;
           short_answer?: string;
           slug?: string;
+          sources?: NonNullable<Json>;
           status?: Database['public']['Enums']['content_status'];
           technology?: string;
           title?: string;
@@ -512,6 +515,7 @@ export type Database = {
     Enums: {
       content_status: 'draft' | 'published';
       difficulty_level: 'easy' | 'medium' | 'hard';
+      experience_level: 'junior' | 'mid' | 'senior';
       user_role: 'reader' | 'admin';
     };
     CompositeTypes: {
@@ -626,6 +630,7 @@ export const Constants = {
     Enums: {
       content_status: ['draft', 'published'],
       difficulty_level: ['easy', 'medium', 'hard'],
+      experience_level: ['junior', 'mid', 'senior'],
       user_role: ['reader', 'admin'],
     },
   },

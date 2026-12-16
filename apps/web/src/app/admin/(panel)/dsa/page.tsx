@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DSA_TOPICS, type AdminDsaProblem } from '@backendmasters/shared';
+import { DifficultyBadge } from '@/components/catalog/difficulty-badge';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { loadAdmin } from '@/features/admin/api';
 import { LearningTable } from '@/features/admin/components/learning-table';
@@ -23,12 +24,13 @@ export default async function AdminDsaPage() {
       </header>
       {problems.length > 0 ? (
         <LearningTable
+          badgeHeading="Difficulty"
           basePath="/admin/dsa"
           rows={problems.map((problem) => ({
             id: problem.id,
             title: problem.title,
             detail: topicName(problem.topic),
-            difficulty: problem.difficulty,
+            badge: <DifficultyBadge difficulty={problem.difficulty} />,
             status: problem.status,
           }))}
         />

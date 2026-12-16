@@ -68,6 +68,28 @@ const slugField = (reserved: readonly string[]) =>
 const markdownField = z.string().max(SOURCE_LIMIT, 'This is too long');
 const difficultyField = z.enum(['easy', 'medium', 'hard']);
 
+/** A source row left completely blank is dropped rather than reported. */
+const sourcesField = z.preprocess(
+  (value) =>
+    Array.isArray(value)
+      ? value.filter(
+          (row: { title?: string; url?: string }) => row.title?.trim() || row.url?.trim(),
+        )
+      : value,
+  z
+    .array(
+      z.object({
+        title: z.string().trim().min(1, 'Give each source a title').max(200),
+        url: z
+          .string()
+          .trim()
+          .max(500)
+          .refine((url) => /^https?:\/\/\S+$/i.test(url), 'Each source needs a full web address'),
+      }),
+    )
+    .max(10, 'Use 10 sources at most'),
+);
+
 export const dsaProblemSchema = z.object({
   slug: slugField(RESERVED_DSA_SLUGS),
   title: z.string().trim().min(1, 'Add a title').max(200, 'Keep it under 200 characters'),
@@ -104,12 +126,13 @@ export const interviewQuestionSchema = z.object({
   technology: z.string().trim().min(1, 'Add a technology').max(60),
   topic: z.string().trim().min(1, 'Add a topic').max(60),
   interviewCategory: z.preprocess(blankToNull, z.string().max(60).nullable()),
-  difficulty: difficultyField,
+  level: z.enum(['junior', 'mid', 'senior']),
   shortAnswer: z.string().max(5000, 'Keep it under 5,000 characters'),
   detailedExplanation: markdownField,
   practicalExample: markdownField,
   codeExample: z.preprocess(blankToNull, markdownField.nullable()),
   codeLanguage: z.preprocess(blankToNull, z.string().max(20).nullable()),
+  sources: sourcesField,
   relatedQuestionIds: z.array(z.uuid()).max(10, 'Use 10 related questions at most'),
 });
 

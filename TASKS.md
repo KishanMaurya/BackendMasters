@@ -110,6 +110,14 @@ These need your accounts or decisions.
 - [ ] Contact address on `/about` and in the footer, if you want one beyond social links
 - [ ] Submit the sitemap in Google Search Console
 
+## Interview bank upgrade
+
+- [x] Junior, Mid and Senior levels in place of difficulty, with a level filter
+- [x] Sources under each answer, edited in the admin
+- [x] Random question, within the current filters
+- [x] Practice mode: write your answer, then check it. Saved in the browser
+- [ ] Apply the migration to hosted Supabase: `npx supabase db push --remote`
+
 ## After launch
 
 - [ ] Count article views. Nothing writes to `article_views` yet, so the dashboard's view counts stay at 0

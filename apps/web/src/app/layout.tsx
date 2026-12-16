@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import { BRAND } from '@backendmasters/shared';
 import { env } from '@/lib/env';
 import { THEME_INIT_SCRIPT } from '@/components/layout/theme';
+import { PRACTICE_INIT_SCRIPT } from '@/features/interview/practice';
 import './globals.css';
 
 const inter = Inter({ variable: '--font-inter', subsets: ['latin'] });
@@ -18,14 +19,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    // Dark-first. The inline script applies a saved light preference before first paint.
+    // Dark-first. The inline script applies a saved light theme and practice mode before first paint.
     <html
       lang="en"
       suppressHydrationWarning
       className={`dark ${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT + PRACTICE_INIT_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

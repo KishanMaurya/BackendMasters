@@ -6,6 +6,7 @@ import {
   IsArray,
   IsIn,
   IsISO8601,
+  IsUrl,
   IsOptional,
   IsString,
   IsUUID,
@@ -17,6 +18,7 @@ import {
 } from 'class-validator';
 import {
   DSA_TOPIC_SLUGS,
+  EXPERIENCE_LEVELS,
   RESERVED_DSA_SLUGS,
   RESERVED_QUESTION_SLUGS,
   type Difficulty,
@@ -24,7 +26,9 @@ import {
   type DsaProblemInput,
   type DsaSolutions,
   type DsaTopic,
+  type ExperienceLevel,
   type InterviewQuestionInput,
+  type QuestionSource,
 } from '@backendmasters/shared';
 import { SLUG_PATTERN } from '../../articles/dto/list-articles.query.js';
 
@@ -157,12 +161,28 @@ export class DsaProblemUpdateDto extends DsaProblemInputDto {
   expectedUpdatedAt: string;
 }
 
+class QuestionSourceInput implements QuestionSource {
+  @ApiProperty({ example: 'Health checking, Envoy documentation' })
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  title: string;
+
+  @ApiProperty({ example: 'https://www.envoyproxy.io/docs/' })
+  @Transform(trim)
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @MaxLength(500)
+  url: string;
+}
+
 export class InterviewQuestionInputDto implements InterviewQuestionInput {
   @ApiProperty()
   @Matches(SLUG_PATTERN, { message: SLUG_MESSAGE })
   @MaxLength(120)
   @NotEquals(RESERVED_QUESTION_SLUGS[0], { message: 'That slug is reserved' })
   @NotEquals(RESERVED_QUESTION_SLUGS[1], { message: 'That slug is reserved' })
+  @NotEquals(RESERVED_QUESTION_SLUGS[2], { message: 'That slug is reserved' })
   slug: string;
 
   @ApiProperty()
@@ -192,9 +212,9 @@ export class InterviewQuestionInputDto implements InterviewQuestionInput {
   @MaxLength(60)
   interviewCategory: string | null;
 
-  @ApiProperty({ enum: DIFFICULTIES })
-  @IsIn(DIFFICULTIES)
-  difficulty: Difficulty;
+  @ApiProperty({ enum: EXPERIENCE_LEVELS })
+  @IsIn(EXPERIENCE_LEVELS)
+  level: ExperienceLevel;
 
   @ApiProperty({ description: 'Markdown' })
   @IsString()
@@ -222,6 +242,13 @@ export class InterviewQuestionInputDto implements InterviewQuestionInput {
   @IsString()
   @MaxLength(20)
   codeLanguage: string | null;
+
+  @ApiProperty({ type: [QuestionSourceInput] })
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => QuestionSourceInput)
+  sources: QuestionSource[];
 
   @ApiProperty({ type: [String] })
   @IsArray()

@@ -47,6 +47,9 @@ If the editor warns that the site could not be refreshed, the change is saved, a
 
 - **DSA problems** (`/admin/dsa`): publishing needs a statement, an example, the optimized approach, both complexities and all four languages. The error lists whatever is missing.
 - **Interview questions** (`/admin/interview`): publishing needs a short answer. Technology, topic and interview category become filter options as soon as a published question uses them, so keep their spelling consistent.
+  - **Level** is Junior, Mid or Senior: who the question is for. Readers filter by it, and "Random question" and "Another mid question" pick within it.
+  - **Sources** are up to 10 links, each a title and a full `http(s)` address, shown under the answer. A row left blank is ignored.
+  - Readers can turn on **practice mode** on any question. It hides the answer until they've written their own draft, which stays in their browser. The answer is always in the page for search engines.
 - **Topic pages:** to list an article under a topic such as "Rate limiting", give it the tag with that name.
 - **Interactive explainers in an article:** add a code block with the language `explainer` and one of these names on its own line: `load-balancer`, `caching`, `sharding`, `kafka`, `tracing`, `sliding-window`.
 
