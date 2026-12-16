@@ -116,7 +116,7 @@ These need your accounts or decisions.
 - [x] Sources under each answer, edited in the admin
 - [x] Random question, within the current filters
 - [x] Practice mode: write your answer, then check it. Saved in the browser
-- [ ] Apply the migration to hosted Supabase: `npx supabase db push --remote`
+- [x] Apply the migration to hosted Supabase
 
 ## After launch
 
