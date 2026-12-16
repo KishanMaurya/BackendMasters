@@ -5,12 +5,13 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type {
-  AdminArticle,
+import {
+  findQuizError,
+  type AdminArticle,
   AdminArticleListItem,
-  ArticleInput,
-  ArticleUpdateInput,
-  ContentChange,
+  type ArticleInput,
+  type ArticleUpdateInput,
+  type ContentChange,
 } from '@backendmasters/shared';
 import type { AdminContext } from '../../common/auth/admin.guard.js';
 import { Paginated } from '../../common/http/paginated.js';
@@ -40,6 +41,12 @@ export function resolvePublishDate(
   if (requested) return new Date(requested).toISOString();
   if (existing && new Date(existing) <= now) return existing;
   return null;
+}
+
+/** Readers would otherwise see a broken quiz, so it has to be fixed before it goes live. */
+function assertQuizzesValid(markdown: string): void {
+  const problem = findQuizError(markdown);
+  if (problem) throw new UnprocessableEntityException(problem);
 }
 
 @Injectable()
@@ -79,6 +86,8 @@ export class AdminArticlesService {
     id: string,
     { expectedUpdatedAt, ...input }: ArticleUpdateInput,
   ): Promise<ContentChange<AdminArticle>> {
+    // Drafts can be saved mid-edit. A live article can't be broken by a save.
+    if ((await this.get(admin, id)).state !== 'draft') assertQuizzesValid(input.content);
     await this.articles.save(admin, this.toCommand(input, id, expectedUpdatedAt));
     const result = await this.get(admin, id);
     // Drafts aren't visible to anyone, so there is nothing on the site to refresh.
@@ -97,6 +106,7 @@ export class AdminArticlesService {
         'Add a description and some content before publishing',
       );
     }
+    assertQuizzesValid(article.content);
 
     const publishedAt = resolvePublishDate(requestedDate, article.publishedAt);
     await this.articles.setStatus(admin, id, { status: 'published', publishedAt });

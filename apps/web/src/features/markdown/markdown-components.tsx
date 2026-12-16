@@ -1,8 +1,10 @@
 import { CircleAlert, Info, Lightbulb, OctagonAlert, TriangleAlert } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import type { Components } from 'react-markdown';
+import type { Quiz } from '@backendmasters/shared';
 import { LazyExplainer } from '@/features/explainers/lazy-explainer';
 import { isExplainerName } from '@/features/explainers/names';
+import { QuizBlock, QuizProblem } from '@/features/quiz/quiz-block';
 import { CodeFrame } from './code-frame';
 import { MermaidDiagram } from './mermaid-diagram';
 
@@ -12,6 +14,8 @@ type DataProps = {
   'data-language'?: string;
   'data-mermaid'?: string;
   'data-note'?: string;
+  'data-quiz'?: string;
+  'data-quiz-error'?: string;
   node?: unknown;
 };
 
@@ -29,11 +33,16 @@ function Pre(props: ComponentProps<'pre'> & DataProps) {
     'data-language': language = 'Text',
     'data-mermaid': mermaid,
     'data-explainer': explainer,
+    'data-quiz': quiz,
+    'data-quiz-error': quizError,
     node: _node,
     ...rest
   } = props;
 
   if (mermaid) return <MermaidDiagram code={code} />;
+  if (quiz !== undefined) return <QuizBlock quiz={JSON.parse(quiz) as Quiz} />;
+  // Publishing refuses a broken quiz, so only the editor's preview should ever show this.
+  if (quizError !== undefined) return <QuizProblem message={quizError} />;
   // An unknown name, such as a typo, shows nothing to readers rather than a broken block.
   if (explainer !== undefined) {
     return isExplainerName(explainer) ? <LazyExplainer name={explainer} /> : null;

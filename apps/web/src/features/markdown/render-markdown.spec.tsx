@@ -142,4 +142,22 @@ describe('renderMarkdown', () => {
       expect(html).not.toContain('id="article-body"');
     });
   });
+  describe('quiz blocks', () => {
+    it('renders the question and options, with the explanation in the page but hidden', async () => {
+      const { html } = await render(
+        '```quiz\nWhich is <b>best</b>?\n- Round robin\n- [x] Least connections\n> Fewest in flight.\n```',
+      );
+      expect(html).toContain('Check yourself');
+      expect(html).toContain('Which is &lt;b&gt;best&lt;/b&gt;?');
+      expect(html).toContain('Least connections');
+      expect(html).toMatch(/<p hidden="" class="bm-quiz-explanation">Fewest in flight.<\/p>/);
+      expect(html).toContain('type="radio"');
+    });
+
+    it('shows the author what to fix in a broken quiz', async () => {
+      const { html } = await render('```quiz\nQ?\n- A\n- B\n> Why\n```');
+      expect(html).toContain('role="alert"');
+      expect(html).toContain('Mark exactly one option as correct');
+    });
+  });
 });

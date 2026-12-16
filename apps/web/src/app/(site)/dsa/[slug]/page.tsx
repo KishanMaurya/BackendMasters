@@ -6,6 +6,7 @@ import { SOLUTION_LANGUAGES } from '@backendmasters/shared';
 import { DifficultyBadge } from '@/components/catalog/difficulty-badge';
 import { topicName } from '@/features/dsa/components/dsa-listing';
 import { SolutionTabs } from '@/features/dsa/components/solution-tabs';
+import { CompleteButton } from '@/features/progress/components/complete-button';
 import { getDsaProblem, getDsaSlugs } from '@/features/dsa/queries';
 import { renderArticle } from '@/features/articles/rendered-article';
 import { codeFence } from '@/features/markdown/code-fence';
@@ -186,6 +187,8 @@ export default async function DsaProblemPage({ params }: PageProps<'/dsa/[slug]'
         <Section id="solutions" title="Solutions">
           <SolutionTabs solutions={solutions} />
         </Section>
+
+        <CompleteButton kind="problem" slug={problem.slug} track="dsa" className="border-t pt-8" />
       </div>
     </>
   );

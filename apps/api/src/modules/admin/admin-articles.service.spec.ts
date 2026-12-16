@@ -189,3 +189,28 @@ describe('AdminArticlesService', () => {
     await expect(service.delete(ADMIN, 'id')).rejects.toThrow(NotFoundException);
   });
 });
+
+describe('AdminArticlesService quizzes', () => {
+  const BROKEN = 'Intro\n\n```quiz\nWhich one?\n- A\n- B\n> Because.\n```\n';
+  const update = { ...INPUT, content: BROKEN, expectedUpdatedAt: '2026-01-01T00:00:00Z' };
+
+  it('refuses to publish an article with a broken quiz, saying which one and why', async () => {
+    const { service, repository } = setup(article({ content: BROKEN }));
+    await expect(service.publish(ADMIN, 'id')).rejects.toThrow(
+      new UnprocessableEntityException('Quiz 1: Mark exactly one option as correct with "- [x]".'),
+    );
+    expect(repository.setStatus).not.toHaveBeenCalled();
+  });
+
+  it('lets a draft be saved mid-edit, but not a live article', async () => {
+    const draft = setup(article({ state: 'draft' }));
+    await draft.service.update(ADMIN, 'id', update);
+    expect(draft.repository.save).toHaveBeenCalled();
+
+    const live = setup(article({ state: 'published' }));
+    await expect(live.service.update(ADMIN, 'id', update)).rejects.toBeInstanceOf(
+      UnprocessableEntityException,
+    );
+    expect(live.repository.save).not.toHaveBeenCalled();
+  });
+});
