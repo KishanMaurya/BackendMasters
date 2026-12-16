@@ -52,6 +52,19 @@ If the editor warns that the site could not be refreshed, the change is saved, a
   - Readers can turn on **practice mode** on any question. It hides the answer until they've written their own draft, which stays in their browser. The answer is always in the page for search engines.
 - **Topic pages:** to list an article under a topic such as "Rate limiting", give it the tag with that name.
 - **Interactive explainers in an article:** add a code block with the language `explainer` and one of these names on its own line: `load-balancer`, `caching`, `sharding`, `kafka`, `tracing`, `sliding-window`.
+- **Quizzes in an article:** a code block with the language `quiz`. Put it before the part of the article that explains the answer, so readers guess first.
+
+  ````markdown
+  ```quiz
+  Some requests take 5 ms and others take 2 seconds. Which algorithm stops the slow ones piling up?
+  - Round robin
+  - [x] Least connections
+  - Consistent hashing
+  > Least connections sends each new request to the server with the fewest in flight.
+  ```
+  ````
+
+  The question comes first, then 2 to 6 options starting with `- `, exactly one marked `- [x]`, then the explanation on lines starting with `>`. Plain text only. A broken quiz shows what to fix in the preview, and publishing, or saving an article that's already live, is refused until it's fixed. The explanation is always in the page for search engines.
 
 ## Known limits
 
@@ -61,5 +74,6 @@ If the editor warns that the site could not be refreshed, the change is saved, a
 - **Category descriptions** are edited here, but the category pages use their own text from `features/catalog/categories.ts`. Names appear on article cards and pages.
 - **DSA problems and questions publish immediately.** Only articles can be scheduled, and the preview button is only on the article editor. Check a problem or question with View live after publishing.
 - **No multi-factor sign-in yet.** Consider turning it on before launch, since this account can change everything on the site.
-- **Search has no rate limit,** and neither does the suggestions route. Add one if search starts to load the database.
-- **Sign-in attempts are rate limited by Supabase per IP address.** They all come from the web server's address, so repeated failed attempts by anyone could briefly lock out the real administrator.
+- **Sign-in is limited** to 5 attempts per account and 10 per network address in 15 minutes. If you're locked out, wait 15 minutes. Restarting the API also clears the counts. Supabase has its own limit on top, shared by everyone because every attempt comes from the web server.
+- **Rate limits reset when the API restarts,** since they're counted in memory.
+- **Reader progress stays in their browser.** Readers can mark articles, problems and questions complete, and see how far through each track they are. Nothing is sent to the server, so it doesn't follow them to another device, and you can't see it.

@@ -634,6 +634,10 @@ $bm$,
 insert into public.article_tags (article_id, tag_id)
 select (select id from public.articles where slug = 'idempotency-keys-for-safe-retries'), id from public.tags where slug in ('idempotency', 'rest-api-design', 'payment-system');
 
+-- A predict-first quiz, before the article explains the answer.
+update public.articles set content = replace(content, E'## Choosing an algorithm\n\n', E'## Choosing an algorithm\n\n```quiz\nSome requests take 5 ms and others take 2 seconds. Which algorithm stops the slow ones piling up on one server?\n- Round robin\n- [x] Least connections\n- Consistent hashing\n> Least connections sends each new request to the server with the fewest in flight, so a server busy with slow requests gets less new work. Round robin and hashing ignore how busy a server is.\n```\n\n')
+where slug = 'how-load-balancers-distribute-traffic';
+
 -- Interactive explainers inside two existing articles.
 update public.articles set content = content || E'\n\n## See it working\n\n```explainer\nload-balancer\n```\n'
 where slug = 'how-load-balancers-distribute-traffic';

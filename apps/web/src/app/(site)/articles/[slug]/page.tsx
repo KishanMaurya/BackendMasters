@@ -8,6 +8,7 @@ import { formatDate } from '@/features/articles/components/article-card';
 import { ReadingProgress } from '@/features/articles/components/reading-progress';
 import { TableOfContents } from '@/features/articles/components/table-of-contents';
 import { ViewCounter } from '@/features/articles/components/view-counter';
+import { CompleteButton } from '@/features/progress/components/complete-button';
 import { listingHref } from '@/features/articles/listing-params';
 import { getArticle, getArticleSlugs, getRelatedArticles } from '@/features/articles/queries';
 import { renderArticle } from '@/features/articles/rendered-article';
@@ -173,6 +174,12 @@ export default async function ArticlePage({ params }: PageProps<'/articles/[slug
               ))}
             </ul>
           )}
+          <CompleteButton
+            kind="article"
+            slug={article.slug}
+            track={article.categorySlug}
+            className="mt-10 border-t pt-6"
+          />
         </div>
       </div>
 

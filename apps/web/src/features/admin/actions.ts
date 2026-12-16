@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { createElement } from 'react';
@@ -16,6 +17,7 @@ import type {
 } from '@backendmasters/shared';
 import { MAX_IMAGE_BYTES } from '@backendmasters/shared';
 import { renderMarkdown } from '@/features/markdown/render-markdown';
+import { accountKey, checkRateLimit, clientAddress } from '@/features/rate-limit/rate-limit';
 import { ApiError } from '@/lib/api/client';
 import { createAuthClient } from '@/lib/supabase/server';
 import { NOT_REVALIDATED_WARNING, type ActionResult } from './action-result';
@@ -63,12 +65,23 @@ function changed<T>({ result, revalidated }: ContentChange<T>): ActionResult<T> 
     : { ok: true, data: result, warning: NOT_REVALIDATED_WARNING };
 }
 
+const TOO_MANY_ATTEMPTS = 'Too many attempts. Please wait a few minutes and try again.';
+
 export async function signIn(_: string | null, form: FormData): Promise<string | null> {
   const parsed = signInSchema.safeParse({
     email: form.get('email'),
     password: form.get('password'),
   });
   if (!parsed.success) return 'Enter your email address and password.';
+
+  // Supabase limits sign-ins too, but it sees every attempt coming from this server, so one
+  // person guessing could lock everyone out. These limits are per reader and per account.
+  const address = clientAddress(await headers());
+  const checks = await Promise.all([
+    checkRateLimit('sign-in-address', address),
+    checkRateLimit('sign-in-account', accountKey(parsed.data.email)),
+  ]);
+  if (checks.some((check) => !check.allowed)) return TOO_MANY_ATTEMPTS;
 
   const auth = await createAuthClient();
   if (!auth) return 'Sign-in is not configured on this server.';
@@ -77,7 +90,7 @@ export async function signIn(_: string | null, form: FormData): Promise<string |
   // The same message either way, so it doesn't reveal which addresses have accounts.
   if (error) {
     return error.status === 429
-      ? 'Too many attempts. Please wait a few minutes and try again.'
+      ? TOO_MANY_ATTEMPTS
       : 'That email address or password is not correct.';
   }
 

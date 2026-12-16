@@ -119,13 +119,27 @@ These need your accounts or decisions.
 - [x] Apply the migration to hosted Supabase
 - [x] Track cards count DSA problems and interview questions, not only articles
 - [x] Count article views: one per browser per day, bots ignored, nothing stored about readers
+- [x] Rate limits on search, suggestions, view counting and sign-in (per address and per account), and on direct API callers
+
+## Learning features
+
+From the learnsystem.design review.
+
+- [x] Predict-first quizzes in articles, with the explanation hidden until the reader answers
+- [x] Mark articles, problems and questions complete, with progress on track cards and track pages. Saved in the browser
+- [ ] Links from answers to related articles and explainers
+- [ ] Simulators with real numbers
+- [ ] "Break it" mode on the architecture explorer
+- [ ] Multi-language code tabs in articles
+- [ ] Daily question and streak
+- [ ] Bottom tab bar on phones
+- [ ] Lesson structure with previous and next
 
 ## After launch
 
-- [ ] Reader accounts and bookmarks, if wanted. The table exists, with no screens
+- [ ] Reader accounts and bookmarks, if wanted. The table exists, with no screens. Progress saved in the browser could move into an account
 - [ ] Redirects for changed article slugs
 - [ ] Remove unused images from storage
 - [ ] Multi-factor sign-in for administrators
-- [ ] Rate limits on search, and on sign-in per user rather than per server address
 - [ ] A content security policy
 - [ ] Keep the language choice across DSA problems

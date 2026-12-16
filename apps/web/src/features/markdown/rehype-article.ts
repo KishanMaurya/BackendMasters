@@ -1,6 +1,7 @@
 import type { Element, ElementContent, Root } from 'hast';
 import { toString } from 'hast-util-to-string';
 import type { Plugin } from 'unified';
+import { parseQuiz } from '@backendmasters/shared';
 import { visit } from 'unist-util-visit';
 import { highlight, languageLabel, normalizeLanguage } from './highlighter';
 
@@ -25,6 +26,15 @@ async function transformCodeBlock(pre: Element, code: Element): Promise<void> {
 
   if (languageOf(code) === 'mermaid') {
     pre.properties = { dataMermaid: 'true', dataCode: source };
+    pre.children = [];
+    return;
+  }
+
+  if (languageOf(code) === 'quiz') {
+    const parsed = parseQuiz(source);
+    pre.properties = parsed.ok
+      ? { dataQuiz: JSON.stringify(parsed.quiz) }
+      : { dataQuizError: parsed.error };
     pre.children = [];
     return;
   }
@@ -63,7 +73,7 @@ function transformNote(blockquote: Element): void {
 
 /**
  * Runs after sanitizing, so its own trusted output isn't stripped:
- * highlights code, marks Mermaid diagrams and notes, and collects the table of contents.
+ * highlights code, marks Mermaid diagrams, quizzes and notes, and collects the table of contents.
  */
 export const rehypeArticle: Plugin<[{ headings: Heading[] }], Root> = ({ headings }) => {
   return async (tree) => {

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { CATEGORY_ILLUSTRATIONS } from '@/components/illustrations';
 import type { TrackCounts } from '@/features/articles/queries';
 import type { Category } from '@/features/catalog/categories';
+import { TrackProgress } from '@/features/progress/components/track-progress';
 
 function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
@@ -19,6 +20,11 @@ export function contentLabel(counts: TrackCounts | undefined, topicCount: number
     counts?.articleCount ? plural(counts.articleCount, 'article') : null,
   ].filter((part) => part !== null);
   return parts.length > 0 ? parts.join(' · ') : plural(topicCount, 'topic');
+}
+
+/** Everything published on a track, which is what a reader can complete. */
+export function trackTotal(counts: TrackCounts | undefined): number {
+  return counts ? counts.articleCount + counts.problemCount + counts.questionCount : 0;
 }
 
 export function CategoryCard({ category, counts }: { category: Category; counts?: TrackCounts }) {
@@ -56,6 +62,7 @@ export function CategoryCard({ category, counts }: { category: Category; counts?
             className="size-4 transition-[transform,color] duration-(--motion-base) ease-(--ease-out) group-hover:translate-x-1 group-hover:text-primary"
           />
         </div>
+        <TrackProgress track={category.slug} total={trackTotal(counts)} />
       </div>
     </Link>
   );

@@ -1,6 +1,16 @@
 import { POST } from './route';
 
-vi.mock('@/lib/env', () => ({ env: { API_URL: 'http://api.test/api/v1' } }));
+vi.mock('@/lib/env', () => ({
+  env: {
+    API_URL: 'http://api.test/api/v1',
+    REVALIDATE_SECRET: 'shared-secret-0123456789abcdef0123',
+  },
+}));
+const limits = vi.hoisted(() => ({
+  checkRateLimit: vi.fn(),
+  clientAddress: vi.fn(() => '203.0.113.7'),
+}));
+vi.mock('@/features/rate-limit/rate-limit', () => limits);
 
 const BROWSER =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36';
@@ -18,6 +28,7 @@ describe('POST /api/article-views', () => {
   beforeEach(() => {
     fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
+    limits.checkRateLimit.mockResolvedValue({ allowed: true, retryAfterSeconds: 0 });
   });
 
   afterEach(() => {
@@ -32,7 +43,18 @@ describe('POST /api/article-views', () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
       'http://api.test/api/v1/articles/cache-stampede-explained/views',
     );
-    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: 'POST' });
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      method: 'POST',
+      headers: { 'x-internal-secret': 'shared-secret-0123456789abcdef0123' },
+    });
+    expect(limits.checkRateLimit).toHaveBeenCalledWith('article-view', '203.0.113.7');
+  });
+
+  it("doesn't pass a view on once the reader is over the limit", async () => {
+    limits.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 60 });
+    const response = await POST(beacon(JSON.stringify({ slug: 'a' })));
+    expect(response.status).toBe(204);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('ignores bots, bad slugs and junk, still answering 204', async () => {

@@ -365,3 +365,84 @@
 :root[data-practice] .bm-answer:not([data-revealed]) {
   display: none;
 }
+
+/* Quiz blocks: predict first, then see the explanation. */
+.bm-quiz {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+  padding: 1.25rem;
+  font-size: 0.9688rem;
+}
+.bm-quiz fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.bm-quiz-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.bm-quiz-question {
+  margin-top: 0.5rem;
+  padding: 0;
+  font-weight: 500;
+  color: var(--foreground);
+  line-height: 1.5;
+}
+.bm-quiz-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  cursor: pointer;
+  transition: border-color var(--motion-fast) var(--ease-out);
+}
+.bm-quiz-option input {
+  margin-top: 0.3rem;
+  accent-color: var(--primary);
+}
+.bm-quiz-option:hover {
+  border-color: color-mix(in oklab, var(--foreground) 30%, transparent);
+}
+.bm-quiz-option:has(input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.bm-quiz-option[data-state='chosen'] {
+  border-color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 6%, transparent);
+}
+.bm-quiz-option[data-state='correct'] {
+  border-color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  color: var(--foreground);
+}
+.bm-quiz-option[data-state='wrong'] {
+  border-color: var(--destructive);
+  background: color-mix(in oklab, var(--destructive) 10%, transparent);
+}
+.bm-quiz fieldset:disabled .bm-quiz-option {
+  cursor: default;
+}
+.bm-quiz-result {
+  margin-top: 1rem;
+  font-weight: 500;
+  outline: none;
+}
+.bm-quiz-explanation {
+  margin-top: 0.375rem;
+  line-height: 1.65;
+  color: var(--muted-foreground);
+}
+.bm-quiz-problem {
+  display: flex;
+  gap: 0.75rem;
+  border-color: color-mix(in oklab, var(--destructive) 50%, transparent);
+}

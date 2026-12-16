@@ -1,4 +1,6 @@
 import { isLikelyBot, isValidSlug } from '@/features/articles/views';
+import { checkRateLimit, clientAddress } from '@/features/rate-limit/rate-limit';
+import { internalHeaders } from '@/lib/api/client';
 import { env } from '@/lib/env';
 
 const MAX_BODY_BYTES = 512;
@@ -23,10 +25,14 @@ function readSlug(text: string): string | null {
 export async function POST(request: Request) {
   const slug = readSlug(await request.text());
   if (slug && !isLikelyBot(request.headers.get('user-agent'))) {
-    await fetch(`${env.API_URL}/articles/${slug}/views`, {
-      method: 'POST',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    }).catch(() => undefined);
+    const { allowed } = await checkRateLimit('article-view', clientAddress(request.headers));
+    if (allowed) {
+      await fetch(`${env.API_URL}/articles/${slug}/views`, {
+        method: 'POST',
+        headers: internalHeaders(),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      }).catch(() => undefined);
+    }
   }
   return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
 }
