@@ -2,9 +2,9 @@
   "name": "backendmasters",
   "private": true,
   "description": "BackendMasters: Learn. Build. Design. Scale.",
-  "packageManager": "npm@10.9.8",
+  "packageManager": "npm@11.19.1",
   "engines": {
-    "node": ">=22.12.0"
+    "node": "24.x"
   },
   "workspaces": [
     "apps/*",
@@ -34,5 +34,9 @@
     "typescript": "~6.0.2",
     "prettier": "^3.4.2",
     "supabase": "^3.0.0"
+  },
+  "allowScripts": {
+    "@scarf/scarf": false,
+    "fsevents": false
   }
 }

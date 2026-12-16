@@ -1,7 +1,7 @@
 # Build from the repository root, because the API depends on packages/shared:
 #   docker build -f apps/api/Dockerfile -t backendmasters-api .
 
-FROM node:22-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /repo
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
@@ -13,7 +13,7 @@ RUN npm run build --workspace @backendmasters/shared \
   && npm run build --workspace @backendmasters/api \
   && npm prune --omit=dev --workspace @backendmasters/api --workspace @backendmasters/shared --include-workspace-root
 
-FROM node:22-alpine
+FROM node:24-alpine
 ENV NODE_ENV=production
 WORKDIR /repo
 COPY --from=build /repo/package.json ./
