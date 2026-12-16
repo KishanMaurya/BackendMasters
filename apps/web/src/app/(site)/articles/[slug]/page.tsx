@@ -7,6 +7,7 @@ import { ArticleGrid } from '@/features/articles/components/article-grid';
 import { formatDate } from '@/features/articles/components/article-card';
 import { ReadingProgress } from '@/features/articles/components/reading-progress';
 import { TableOfContents } from '@/features/articles/components/table-of-contents';
+import { ViewCounter } from '@/features/articles/components/view-counter';
 import { listingHref } from '@/features/articles/listing-params';
 import { getArticle, getArticleSlugs, getRelatedArticles } from '@/features/articles/queries';
 import { renderArticle } from '@/features/articles/rendered-article';
@@ -81,6 +82,7 @@ export default async function ArticlePage({ params }: PageProps<'/articles/[slug
         ])}
       />
       <ReadingProgress targetId={ARTICLE_BODY_ID} />
+      <ViewCounter slug={article.slug} />
 
       <header className="border-b">
         <div className="mx-auto max-w-7xl space-y-5 px-4 py-10 sm:px-6 sm:py-14">

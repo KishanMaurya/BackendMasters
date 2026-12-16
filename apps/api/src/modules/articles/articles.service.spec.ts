@@ -46,3 +46,18 @@ describe('ArticlesService.getRelated', () => {
     await expect(service.getRelated('missing')).rejects.toBeInstanceOf(NotFoundException);
   });
 });
+
+describe('ArticlesService.recordView', () => {
+  const withRecordView = (recorded: boolean) =>
+    new ArticlesService({
+      recordView: vi.fn().mockResolvedValue(recorded),
+    } as unknown as ArticlesRepository);
+
+  it('resolves when the view was counted', async () => {
+    await expect(withRecordView(true).recordView('a')).resolves.toBeUndefined();
+  });
+
+  it('answers 404 when no published article has the slug', async () => {
+    await expect(withRecordView(false).recordView('a')).rejects.toBeInstanceOf(NotFoundException);
+  });
+});

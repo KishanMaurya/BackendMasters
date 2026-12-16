@@ -279,6 +279,37 @@ describe('Admin API (local Supabase)', () => {
     });
   });
 
+  describe('article views', () => {
+    const views = async () => {
+      const { body } = await asAdmin('get', '/admin/stats').expect(200);
+      return (body.data as DashboardStats).views;
+    };
+    const view = (slug: string) => server().post(`/api/v1/articles/${slug}/views`);
+
+    it('counts a view of a published article on the dashboard', async () => {
+      const before = await views();
+      await view('cache-stampede-explained').expect(204);
+      const after = await views();
+      expect(after.total).toBe(before.total + 1);
+      expect(after.last30Days).toBe(before.last30Days + 1);
+    });
+
+    it('refuses drafts, unknown articles and malformed slugs without counting', async () => {
+      const before = await views();
+      await view('draft-sre-golden-signals').expect(404);
+      await view('no-such-article').expect(404);
+      await view('Not_A_Slug').expect(400);
+      expect((await views()).total).toBe(before.total);
+    });
+
+    it("doesn't let readers write views directly", async () => {
+      const { error } = await anonClient()
+        .from('article_views')
+        .insert({ article_id: '00000000-0000-0000-0000-000000000000' });
+      expect(error?.code).toBe('42501');
+    });
+  });
+
   describe('images', () => {
     it('stores a real image that anyone can then fetch', async () => {
       const { body } = await asAdmin('post', '/admin/media/images')
