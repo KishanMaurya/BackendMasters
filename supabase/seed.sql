@@ -170,12 +170,12 @@ values ('draft-reverse-linked-list', 'Reverse a Linked List (draft)',
 
 -- Interview questions.
 insert into public.interview_questions
-  (slug, title, category_id, technology, topic, interview_category, difficulty, short_answer,
+  (slug, title, category_id, technology, topic, interview_category, level, short_answer,
    detailed_explanation, practical_example, code_example, code_language, status, published_at)
 values (
   $bm$node-event-loop$bm$, $bm$What is the event loop in Node.js?$bm$,
   (select id from public.categories where slug = 'interview-questions'),
-  $bm$Node.js$bm$, $bm$Concurrency$bm$, $bm$Concepts$bm$, 'medium',
+  $bm$Node.js$bm$, $bm$Concurrency$bm$, $bm$Concepts$bm$, 'mid',
   $bm$It's the loop that lets a single JavaScript thread handle many operations at once. Slow work like I/O is handed off, and its callback runs when the result is ready and the call stack is empty.$bm$,
   $bm$Node runs your JavaScript on one thread. Network and most file operations are delegated to the operating system or a small thread pool, so that thread is free in the meantime.
 
@@ -188,12 +188,12 @@ console.log('sync');
   'published', now() - interval '1 days'
 );
 insert into public.interview_questions
-  (slug, title, category_id, technology, topic, interview_category, difficulty, short_answer,
+  (slug, title, category_id, technology, topic, interview_category, level, short_answer,
    detailed_explanation, practical_example, code_example, code_language, status, published_at)
 values (
   $bm$js-promise-all-vs-allsettled$bm$, $bm$What is the difference between Promise.all and Promise.allSettled?$bm$,
   (select id from public.categories where slug = 'interview-questions'),
-  $bm$JavaScript$bm$, $bm$Async$bm$, $bm$Concepts$bm$, 'easy',
+  $bm$JavaScript$bm$, $bm$Async$bm$, $bm$Concepts$bm$, 'junior',
   $bm$`Promise.all` rejects as soon as any promise rejects. `Promise.allSettled` always waits for every promise and reports each outcome.$bm$,
   $bm$Use `Promise.all` when the results only make sense together, since one failure makes the whole thing useless. Use `Promise.allSettled` when partial success is still useful.
 
@@ -204,12 +204,12 @@ const failed = results.filter((result) => result.status === 'rejected');$bm$, $b
   'published', now() - interval '2 days'
 );
 insert into public.interview_questions
-  (slug, title, category_id, technology, topic, interview_category, difficulty, short_answer,
+  (slug, title, category_id, technology, topic, interview_category, level, short_answer,
    detailed_explanation, practical_example, code_example, code_language, status, published_at)
 values (
   $bm$ts-unknown-vs-any$bm$, $bm$When should you use unknown instead of any in TypeScript?$bm$,
   (select id from public.categories where slug = 'interview-questions'),
-  $bm$TypeScript$bm$, $bm$Type system$bm$, $bm$Concepts$bm$, 'easy',
+  $bm$TypeScript$bm$, $bm$Type system$bm$, $bm$Concepts$bm$, 'junior',
   $bm$Use `unknown` for values whose type you don't know yet. It forces you to check the type before using it, while `any` turns type checking off.$bm$,
   $bm$`any` spreads: anything assigned from it is unchecked too, so a single `any` can silently disable checks far away. `unknown` accepts any value but allows nothing to be done with it until it's narrowed.$bm$,
   $bm$Parsed JSON and caught errors should be `unknown` until validated, for example with a Zod schema or a type guard.$bm$,
@@ -219,12 +219,12 @@ values (
   'published', now() - interval '3 days'
 );
 insert into public.interview_questions
-  (slug, title, category_id, technology, topic, interview_category, difficulty, short_answer,
+  (slug, title, category_id, technology, topic, interview_category, level, short_answer,
    detailed_explanation, practical_example, code_example, code_language, status, published_at)
 values (
   $bm$go-goroutine-leak$bm$, $bm$What causes a goroutine leak, and how do you prevent one?$bm$,
   (select id from public.categories where slug = 'interview-questions'),
-  $bm$Golang$bm$, $bm$Concurrency$bm$, $bm$Scenario$bm$, 'medium',
+  $bm$Golang$bm$, $bm$Concurrency$bm$, $bm$Scenario$bm$, 'mid',
   $bm$A goroutine leaks when it blocks forever, usually on a channel nobody will use again. Prevent it by giving every goroutine a way to stop, typically with a `context`.$bm$,
   $bm$Goroutines aren't garbage collected while blocked, so a leaked one keeps its stack and everything it references. Memory and goroutine counts then climb slowly until the process restarts.
 
@@ -238,12 +238,12 @@ case <-ctx.Done():
   'published', now() - interval '4 days'
 );
 insert into public.interview_questions
-  (slug, title, category_id, technology, topic, interview_category, difficulty, short_answer,
+  (slug, title, category_id, technology, topic, interview_category, level, short_answer,
    detailed_explanation, practical_example, code_example, code_language, status, published_at)
 values (
   $bm$java-hashmap-internals$bm$, $bm$How does HashMap work internally in Java?$bm$,
   (select id from public.categories where slug = 'interview-questions'),
-  $bm$Java$bm$, $bm$Collections$bm$, $bm$Concepts$bm$, 'medium',
+  $bm$Java$bm$, $bm$Collections$bm$, $bm$Concepts$bm$, 'mid',
   $bm$It's an array of buckets. A key's `hashCode` picks the bucket, and `equals` finds the entry inside it. Lookups average O(1).$bm$,
   $bm$Keys that collide share a bucket, stored as a linked list that converts to a red-black tree at 8 entries when the table is large enough, which bounds the worst case at O(log n).
 
@@ -253,12 +253,12 @@ When the size passes capacity × load factor (0.75 by default), the table double
   'published', now() - interval '5 days'
 );
 insert into public.interview_questions
-  (slug, title, category_id, technology, topic, interview_category, difficulty, short_answer,
+  (slug, title, category_id, technology, topic, interview_category, level, short_answer,
    detailed_explanation, practical_example, code_example, code_language, status, published_at)
 values (
   $bm$aws-sqs-visibility-timeout$bm$, $bm$What is the SQS visibility timeout?$bm$,
   (select id from public.categories where slug = 'interview-questions'),
-  $bm$AWS$bm$, $bm$Messaging$bm$, $bm$Concepts$bm$, 'easy',
+  $bm$AWS$bm$, $bm$Messaging$bm$, $bm$Concepts$bm$, 'junior',
   $bm$It's how long a message stays hidden after a consumer receives it. If the consumer doesn't delete it in time, the message becomes visible and is delivered again.$bm$,
   $bm$SQS has no acknowledgement other than deleting the message. The timeout stands in for one: a crashed consumer simply never deletes, so another consumer picks the message up.
 
@@ -268,12 +268,12 @@ Set it longer than your processing time, or the same message runs twice at once.
   'published', now() - interval '6 days'
 );
 insert into public.interview_questions
-  (slug, title, category_id, technology, topic, interview_category, difficulty, short_answer,
+  (slug, title, category_id, technology, topic, interview_category, level, short_answer,
    detailed_explanation, practical_example, code_example, code_language, status, published_at)
 values (
   $bm$system-design-cache-stampede$bm$, $bm$What is a cache stampede?$bm$,
   (select id from public.categories where slug = 'interview-questions'),
-  $bm$System Design$bm$, $bm$Caching$bm$, $bm$Scenario$bm$, 'medium',
+  $bm$System Design$bm$, $bm$Caching$bm$, $bm$Scenario$bm$, 'mid',
   $bm$A popular key expires and many requests miss it at once, so they all hit the database together. Prevent it by coalescing concurrent requests, adding jitter to expiry times, or refreshing the key before it expires.$bm$,
   $bm$The database sees a sudden spike at exactly the moment the cache stops protecting it, and slow responses make the spike last longer. Under enough load, it can take the database down.
 
@@ -283,12 +283,12 @@ Coalescing lets one request rebuild the value while the rest wait for it. Jitter
   'published', now() - interval '7 days'
 );
 insert into public.interview_questions
-  (slug, title, category_id, technology, topic, interview_category, difficulty, short_answer,
+  (slug, title, category_id, technology, topic, interview_category, level, short_answer,
    detailed_explanation, practical_example, code_example, code_language, status, published_at)
 values (
   $bm$database-index-tradeoffs$bm$, $bm$Why not add an index to every column?$bm$,
   (select id from public.categories where slug = 'interview-questions'),
-  $bm$Database$bm$, $bm$Indexing$bm$, $bm$Concepts$bm$, 'easy',
+  $bm$Database$bm$, $bm$Indexing$bm$, $bm$Concepts$bm$, 'junior',
   $bm$Every index speeds up some reads but slows down every write to its table, and it uses storage. Add indexes for queries you actually run.$bm$,
   $bm$An `INSERT` has to update every index on the table, and an `UPDATE` must update those covering changed columns. Indexes also compete for memory with your data.
 
@@ -300,10 +300,19 @@ WHERE customer_id = 42 AND created_at > now() - interval '7 days';$bm$, $bm$sql$
   'published', now() - interval '8 days'
 );
 insert into public.interview_questions
-  (slug, title, category_id, technology, topic, difficulty, short_answer, status)
+  (slug, title, category_id, technology, topic, level, short_answer, status)
 values ('draft-node-streams', 'How do Node.js streams apply backpressure? (draft)',
   (select id from public.categories where slug = 'interview-questions'),
-  'Node.js', 'Streams', 'hard', 'Not ready yet.', 'draft');
+  'Node.js', 'Streams', 'senior', 'Not ready yet.', 'draft');
+-- Sources for two questions, so the answer page shows where its claims come from.
+update public.interview_questions set sources = $bm$[
+  {"title": "The Node.js event loop, Node.js documentation", "url": "https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick"},
+  {"title": "Don't block the event loop, Node.js documentation", "url": "https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop"}
+]$bm$::jsonb where slug = 'node-event-loop';
+update public.interview_questions set sources = $bm$[
+  {"title": "Promise.allSettled(), MDN", "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled"},
+  {"title": "Promise.all(), MDN", "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all"}
+]$bm$::jsonb where slug = 'js-promise-all-vs-allsettled';
 update public.interview_questions set related_question_ids = array[(select id from public.interview_questions where slug = 'js-promise-all-vs-allsettled')] where slug = 'node-event-loop';
 update public.interview_questions set related_question_ids = array[(select id from public.interview_questions where slug = 'node-event-loop')] where slug = 'js-promise-all-vs-allsettled';
 

@@ -200,9 +200,25 @@ describe('Admin API (no database)', () => {
 
   it.each([
     ['a reserved slug', { slug: 'facets' }],
+    ['the reserved slug for random picks', { slug: 'random' }],
     ['a blank technology', { technology: '  ' }],
     ['a bad related id', { relatedQuestionIds: ['nope'] }],
-    ['a made-up difficulty', { difficulty: 'impossible' }],
+    ['a made-up level', { level: 'principal' }],
+    ['the old difficulty in place of a level', { level: undefined, difficulty: 'easy' }],
+    [
+      'a source that is not a web address',
+      { sources: [{ title: 'x', url: 'javascript:alert(1)' }] },
+    ],
+    ['a source without a title', { sources: [{ title: ' ', url: 'https://example.com/' }] }],
+    [
+      'more than ten sources',
+      {
+        sources: Array.from({ length: 11 }, (_, i) => ({
+          title: `S${i}`,
+          url: 'https://example.com/',
+        })),
+      },
+    ],
   ])('rejects an interview question with %s', async (_, change) => {
     await asAdmin('post', '/admin/interview-questions')
       .send({
@@ -211,12 +227,13 @@ describe('Admin API (no database)', () => {
         technology: 'Node.js',
         topic: 'Streams',
         interviewCategory: null,
-        difficulty: 'easy',
+        level: 'junior',
         shortAnswer: '',
         detailedExplanation: '',
         practicalExample: '',
         codeExample: null,
         codeLanguage: null,
+        sources: [],
         relatedQuestionIds: [],
         ...change,
       })

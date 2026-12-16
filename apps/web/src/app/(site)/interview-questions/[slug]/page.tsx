@@ -1,9 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { DifficultyBadge } from '@/components/catalog/difficulty-badge';
+import { LevelBadge } from '@/components/catalog/difficulty-badge';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { renderArticle } from '@/features/articles/rendered-article';
-import { interviewHref, plainPreview } from '@/features/interview/listing-params';
+import { PracticeMode } from '@/features/interview/components/practice-mode';
+import {
+  interviewHref,
+  interviewRandomHref,
+  plainPreview,
+} from '@/features/interview/listing-params';
 import { getInterviewQuestion, getInterviewSlugs } from '@/features/interview/queries';
 import { codeFence } from '@/features/markdown/code-fence';
 import { JsonLd } from '@/features/seo/json-ld';
@@ -100,48 +106,73 @@ export default async function InterviewQuestionPage({
                 {question.interviewCategory}
               </>
             )}
-            <DifficultyBadge difficulty={question.difficulty} />
+            <LevelBadge level={question.level} />
           </p>
         </div>
       </header>
 
       <div className="mx-auto w-full max-w-4xl space-y-12 px-4 py-10 sm:px-6 sm:py-14">
-        <section
-          aria-labelledby="short-answer"
-          className="space-y-3 rounded-xl border-l-2 border-primary bg-card p-5"
-        >
-          <h2 id="short-answer" className="font-mono text-xs tracking-widest uppercase">
-            Short answer
-          </h2>
-          <Markdown source={question.shortAnswer} />
-        </section>
-
-        {question.detailedExplanation && (
-          <section aria-labelledby="detail" className="space-y-3">
-            <h2 id="detail" className="text-2xl font-semibold tracking-tight">
-              Detailed explanation
+        <PracticeMode slug={question.slug}>
+          <section
+            aria-labelledby="short-answer"
+            className="space-y-3 rounded-xl border-l-2 border-primary bg-card p-5"
+          >
+            <h2 id="short-answer" className="font-mono text-xs tracking-widest uppercase">
+              Short answer
             </h2>
-            <Markdown source={question.detailedExplanation} />
+            <Markdown source={question.shortAnswer} />
           </section>
-        )}
 
-        {question.practicalExample && (
-          <section aria-labelledby="practical" className="space-y-3">
-            <h2 id="practical" className="text-2xl font-semibold tracking-tight">
-              Practical example
-            </h2>
-            <Markdown source={question.practicalExample} />
-          </section>
-        )}
+          {question.detailedExplanation && (
+            <section aria-labelledby="detail" className="space-y-3">
+              <h2 id="detail" className="text-2xl font-semibold tracking-tight">
+                Detailed explanation
+              </h2>
+              <Markdown source={question.detailedExplanation} />
+            </section>
+          )}
 
-        {question.codeExample && (
-          <section aria-labelledby="code" className="space-y-3">
-            <h2 id="code" className="text-2xl font-semibold tracking-tight">
-              Code example
-            </h2>
-            <Markdown source={codeFence(question.codeExample, question.codeLanguage ?? '')} />
-          </section>
-        )}
+          {question.practicalExample && (
+            <section aria-labelledby="practical" className="space-y-3">
+              <h2 id="practical" className="text-2xl font-semibold tracking-tight">
+                Practical example
+              </h2>
+              <Markdown source={question.practicalExample} />
+            </section>
+          )}
+
+          {question.codeExample && (
+            <section aria-labelledby="code" className="space-y-3">
+              <h2 id="code" className="text-2xl font-semibold tracking-tight">
+                Code example
+              </h2>
+              <Markdown source={codeFence(question.codeExample, question.codeLanguage ?? '')} />
+            </section>
+          )}
+
+          {question.sources.length > 0 && (
+            <section aria-labelledby="sources" className="space-y-3">
+              <h2 id="sources" className="font-mono text-xs tracking-widest uppercase">
+                Sources
+              </h2>
+              <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
+                {question.sources.map((source) => (
+                  <li key={source.url}>
+                    <a
+                      href={source.url}
+                      rel="noopener noreferrer nofollow"
+                      target="_blank"
+                      className="underline decoration-border underline-offset-4 hover:text-foreground hover:decoration-primary"
+                    >
+                      {source.title}
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </PracticeMode>
 
         {question.related.length > 0 && (
           <section aria-labelledby="related" className="space-y-3">
@@ -156,13 +187,29 @@ export default async function InterviewQuestionPage({
                     className="flex flex-wrap items-center justify-between gap-2 p-4 transition-colors duration-(--motion-fast) hover:bg-muted/50"
                   >
                     {related.title}
-                    <DifficultyBadge difficulty={related.difficulty} />
+                    <LevelBadge level={related.level} />
                   </Link>
                 </li>
               ))}
             </ul>
           </section>
         )}
+
+        <nav aria-label="Keep practising" className="flex flex-wrap gap-2 border-t pt-8">
+          {/* Plain links, so the random pick isn't prefetched and repeated. */}
+          <a
+            href={interviewRandomHref({ level: question.level })}
+            className={buttonVariants({ size: 'lg' })}
+          >
+            Another {question.level} question
+          </a>
+          <Link
+            href={interviewHref({ topic: question.topic })}
+            className={buttonVariants({ variant: 'outline', size: 'lg' })}
+          >
+            More on {question.topic}
+          </Link>
+        </nav>
       </div>
     </>
   );

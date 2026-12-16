@@ -7,7 +7,7 @@ import type {
 } from '@backendmasters/shared';
 import { CONTENT_CACHE_TAG } from '@/features/articles/queries';
 import { ApiError, apiFetch } from '@/lib/api/client';
-import { interviewApiPath, type InterviewFilters } from './listing-params';
+import { interviewApiPath, interviewRandomApiPath, type InterviewFilters } from './listing-params';
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -59,6 +59,20 @@ export async function getInterviewQuestion(slug: string): Promise<InterviewQuest
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
+  }
+}
+
+/** Never cached, since every call should pick again. Null when nothing matches or the API is down. */
+export async function getRandomInterviewSlug(
+  filters: Partial<InterviewFilters>,
+): Promise<string | null> {
+  try {
+    const { data } = await apiFetch<{ slug: string }>(interviewRandomApiPath(filters), {
+      cache: 'no-store',
+    });
+    return SLUG_PATTERN.test(data.slug) ? data.slug : null;
+  } catch {
+    return null;
   }
 }
 

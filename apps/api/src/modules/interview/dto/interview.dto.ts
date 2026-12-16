@@ -1,32 +1,19 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
-import type {
-  Difficulty,
-  InterviewFacets,
-  InterviewQuestionDetail,
-  InterviewQuestionSummary,
+import {
+  EXPERIENCE_LEVELS,
+  type ExperienceLevel,
+  type InterviewFacets,
+  type InterviewQuestionDetail,
+  type InterviewQuestionSummary,
+  type QuestionSource,
 } from '@backendmasters/shared';
 
-const DIFFICULTIES: readonly Difficulty[] = ['easy', 'medium', 'hard'];
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
-export class ListInterviewQuestionsQuery {
-  @ApiPropertyOptional({ minimum: 1, default: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  page: number = 1;
-
-  @ApiPropertyOptional({ minimum: 1, maximum: 50, default: 20 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(50)
-  pageSize: number = 20;
-
+/** Filters shared by the list and by the random pick. */
+export class InterviewFilterQuery {
   @ApiPropertyOptional({ description: 'Words to search for in questions and answers' })
   @IsOptional()
   @Transform(trim)
@@ -46,16 +33,46 @@ export class ListInterviewQuestionsQuery {
   @MaxLength(60)
   topic?: string;
 
-  @ApiPropertyOptional({ enum: DIFFICULTIES })
+  @ApiPropertyOptional({ enum: EXPERIENCE_LEVELS })
   @IsOptional()
-  @IsIn(DIFFICULTIES)
-  difficulty?: Difficulty;
+  @IsIn(EXPERIENCE_LEVELS)
+  level?: ExperienceLevel;
 
   @ApiPropertyOptional({ example: 'Concepts' })
   @IsOptional()
   @IsString()
   @MaxLength(60)
   interviewCategory?: string;
+}
+
+export class ListInterviewQuestionsQuery extends InterviewFilterQuery {
+  @ApiPropertyOptional({ minimum: 1, default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page: number = 1;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 50, default: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  pageSize: number = 20;
+}
+
+export class QuestionSourceDto implements QuestionSource {
+  @ApiProperty()
+  title: string;
+
+  @ApiProperty({ format: 'uri' })
+  url: string;
+}
+
+export class RandomQuestionDto {
+  @ApiProperty()
+  slug: string;
 }
 
 export class InterviewQuestionSummaryDto implements InterviewQuestionSummary {
@@ -77,8 +94,8 @@ export class InterviewQuestionSummaryDto implements InterviewQuestionSummary {
   @ApiProperty({ nullable: true, type: String })
   interviewCategory: string | null;
 
-  @ApiProperty({ enum: DIFFICULTIES })
-  difficulty: Difficulty;
+  @ApiProperty({ enum: EXPERIENCE_LEVELS })
+  level: ExperienceLevel;
 
   @ApiProperty({ description: 'Markdown' })
   shortAnswer: string;
@@ -99,6 +116,9 @@ export class InterviewQuestionDetailDto
 
   @ApiProperty({ nullable: true, type: String })
   codeLanguage: string | null;
+
+  @ApiProperty({ type: [QuestionSourceDto] })
+  sources: QuestionSource[];
 
   @ApiProperty({ type: [InterviewQuestionSummaryDto] })
   related: InterviewQuestionSummary[];

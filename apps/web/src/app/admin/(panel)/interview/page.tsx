@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { AdminInterviewQuestion } from '@backendmasters/shared';
+import { LevelBadge } from '@/components/catalog/difficulty-badge';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { loadAdmin } from '@/features/admin/api';
 import { LearningTable } from '@/features/admin/components/learning-table';
@@ -22,12 +23,13 @@ export default async function AdminInterviewPage() {
       </header>
       {questions.length > 0 ? (
         <LearningTable
+          badgeHeading="Level"
           basePath="/admin/interview"
           rows={questions.map((question) => ({
             id: question.id,
             title: question.title,
             detail: `${question.technology} · ${question.topic}`,
-            difficulty: question.difficulty,
+            badge: <LevelBadge level={question.level} />,
             status: question.status,
           }))}
         />

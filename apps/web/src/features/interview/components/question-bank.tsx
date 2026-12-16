@@ -1,10 +1,12 @@
 import Form from 'next/form';
 import Link from 'next/link';
-import { DifficultyBadge } from '@/components/catalog/difficulty-badge';
+import { EXPERIENCE_LEVEL_LABELS, EXPERIENCE_LEVELS } from '@backendmasters/shared';
+import { LevelBadge } from '@/components/catalog/difficulty-badge';
 import { PageLinks } from '@/components/catalog/page-links';
 import { buttonVariants } from '@/components/ui/button-variants';
 import {
   interviewHref,
+  interviewRandomHref,
   parseInterviewFilters,
   plainPreview,
   QUESTIONS_PER_PAGE,
@@ -19,11 +21,13 @@ function FacetSelect({
   label,
   value,
   options,
+  labels,
 }: {
   name: string;
   label: string;
   value?: string;
   options: readonly string[];
+  labels?: Readonly<Record<string, string>>;
 }) {
   // A value from an old link may no longer exist, and should still show as selected.
   const all = value && !options.includes(value) ? [value, ...options] : options;
@@ -34,7 +38,7 @@ function FacetSelect({
         <option value="">All</option>
         {all.map((option) => (
           <option key={option} value={option}>
-            {option}
+            {labels?.[option] ?? option}
           </option>
         ))}
       </select>
@@ -50,11 +54,7 @@ export async function QuestionBank({
   const filters = parseInterviewFilters(await searchParams);
   const [page, facets] = await Promise.all([getInterviewPage(filters), getInterviewFacets()]);
   const filtered = Boolean(
-    filters.q ||
-    filters.technology ||
-    filters.topic ||
-    filters.difficulty ||
-    filters.interviewCategory,
+    filters.q || filters.technology || filters.topic || filters.level || filters.interviewCategory,
   );
 
   return (
@@ -84,10 +84,11 @@ export async function QuestionBank({
           />
           <FacetSelect name="topic" label="Topic" value={filters.topic} options={facets.topics} />
           <FacetSelect
-            name="difficulty"
-            label="Difficulty"
-            value={filters.difficulty}
-            options={['easy', 'medium', 'hard']}
+            name="level"
+            label="Level"
+            value={filters.level}
+            options={EXPERIENCE_LEVELS}
+            labels={EXPERIENCE_LEVEL_LABELS}
           />
           <FacetSelect
             name="category"
@@ -108,6 +109,13 @@ export async function QuestionBank({
               Clear
             </Link>
           )}
+          {/* A plain link, so it isn't prefetched: each visit picks a new question. */}
+          <a
+            href={interviewRandomHref(filters)}
+            className={buttonVariants({ variant: 'outline', size: 'lg', className: 'ml-auto' })}
+          >
+            Random question
+          </a>
         </div>
       </Form>
 
@@ -137,7 +145,7 @@ export async function QuestionBank({
                     {question.technology}
                     <span aria-hidden>·</span>
                     {question.topic}
-                    <DifficultyBadge difficulty={question.difficulty} />
+                    <LevelBadge level={question.level} />
                   </span>
                   <span className="block font-medium">{question.title}</span>
                   <span className="line-clamp-2 block text-sm text-muted-foreground">

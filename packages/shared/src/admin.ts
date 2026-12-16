@@ -1,10 +1,18 @@
 /** Contracts for the content-management API. Everything here sits behind AdminGuard. */
-import type { CategorySlug, Difficulty, DsaExample, DsaSolutions, DsaTopic } from './content.js';
+import type {
+  CategorySlug,
+  Difficulty,
+  DsaExample,
+  DsaSolutions,
+  DsaTopic,
+  ExperienceLevel,
+  QuestionSource,
+} from './content.js';
 
 /** Reserved because GET /articles/slugs would shadow an article with this slug. */
 export const RESERVED_ARTICLE_SLUGS: readonly string[] = ['slugs'];
 export const RESERVED_DSA_SLUGS: readonly string[] = ['slugs', 'topics'];
-export const RESERVED_QUESTION_SLUGS: readonly string[] = ['slugs', 'facets'];
+export const RESERVED_QUESTION_SLUGS: readonly string[] = ['slugs', 'facets', 'random'];
 
 /** Where an article stands for readers. "scheduled" is published with a future date. */
 export type ArticleState = 'draft' | 'scheduled' | 'published';
@@ -140,7 +148,7 @@ export interface AdminInterviewQuestion {
   technology: string;
   topic: string;
   interviewCategory: string | null;
-  difficulty: Difficulty;
+  level: ExperienceLevel;
   status: ContentStatus;
   publishedAt: string | null;
   updatedAt: string;
@@ -149,6 +157,7 @@ export interface AdminInterviewQuestion {
   practicalExample: string;
   codeExample: string | null;
   codeLanguage: string | null;
+  sources: QuestionSource[];
   relatedQuestionIds: string[];
 }
 
