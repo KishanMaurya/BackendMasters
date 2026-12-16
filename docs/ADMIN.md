@@ -61,5 +61,5 @@ If the editor warns that the site could not be refreshed, the change is saved, a
 - **Category descriptions** are edited here, but the category pages use their own text from `features/catalog/categories.ts`. Names appear on article cards and pages.
 - **DSA problems and questions publish immediately.** Only articles can be scheduled, and the preview button is only on the article editor. Check a problem or question with View live after publishing.
 - **No multi-factor sign-in yet.** Consider turning it on before launch, since this account can change everything on the site.
-- **Search has no rate limit,** and neither does the suggestions route. Add one if search starts to load the database.
-- **Sign-in attempts are rate limited by Supabase per IP address.** They all come from the web server's address, so repeated failed attempts by anyone could briefly lock out the real administrator.
+- **Sign-in is limited** to 5 attempts per account and 10 per network address in 15 minutes. If you're locked out, wait 15 minutes. Restarting the API also clears the counts. Supabase has its own limit on top, shared by everyone because every attempt comes from the web server.
+- **Rate limits reset when the API restarts,** since they're counted in memory.

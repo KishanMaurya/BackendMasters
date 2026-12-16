@@ -46,10 +46,13 @@ Run it with these settings. It refuses to start in production if any is missing.
 | `CORS_ORIGINS`             | `https://backendmasters.in`                |
 | `WEB_REVALIDATE_URL`       | `https://backendmasters.in/api/revalidate` |
 | `REVALIDATE_SECRET`        | Generate with `openssl rand -hex 32`       |
+| `TRUST_PROXY_HOPS`         | Optional. See below                        |
 
 `NODE_ENV=production` is already set in the image, and it listens on port 4000 unless `PORT` says otherwise. The container's health check is `GET /api/v1/health`. Swagger is off in production unless `SWAGGER_ENABLED=true`.
 
-Run one instance to begin with. More would each check scheduled articles separately, which is harmless.
+Run one instance. More would each check scheduled articles separately, which is harmless, but rate limits are counted in memory, so each instance would count separately and readers would get several times the limit. Move the counters to a shared store such as Redis before scaling out.
+
+`TRUST_PROXY_HOPS` tells the API how many proxies sit in front of it, so rate limits see each caller's real address. It defaults to 1 in production, which suits Render, Railway and Fly. Set it to 0 if requests reach the API directly.
 
 ### 3. Web
 
@@ -61,7 +64,9 @@ Create a Vercel project with the root directory `apps/web`. `vercel.json` instal
 | `NEXT_PUBLIC_SITE_URL`                 | `https://backendmasters.in`            |
 | `NEXT_PUBLIC_SUPABASE_URL`             | Project URL                            |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key                        |
-| `REVALIDATE_SECRET`                    | The same value as on the API           |
+| `REVALIDATE_SECRET`                    | The same value as on the API. Required |
+
+`REVALIDATE_SECRET` also proves the site's requests to the API come from the site. Without it, the site still works, but rate limits are off and the site's own calls count against the API's per-address limit for direct callers.
 
 `NEXT_PUBLIC_SITE_URL` goes into canonical addresses, the sitemap and structured data. If it's wrong, search engines are told the wrong address, so check it first if anything looks off. Set the API's address before the first build, because the build prerenders published content. A build with the API down still succeeds, and pages catch up within about a minute of it returning.
 

@@ -39,3 +39,27 @@ export interface HealthStatus {
     supabase: DependencyStatus;
   };
 }
+
+/** What the website asks the API to rate-limit, per reader. The API holds the limits. */
+export const RATE_LIMIT_BUCKETS = [
+  'search',
+  'article-view',
+  'sign-in-address',
+  'sign-in-account',
+] as const;
+export type RateLimitBucket = (typeof RATE_LIMIT_BUCKETS)[number];
+
+export interface RateLimitCheck {
+  bucket: RateLimitBucket;
+  /** Who is acting: a client address, or a hash of an account's email. */
+  key: string;
+}
+
+export interface RateLimitResult {
+  allowed: boolean;
+  /** Seconds until the next attempt is allowed. 0 when allowed. */
+  retryAfterSeconds: number;
+}
+
+/** Header the website sends with the secret it shares with the API. */
+export const INTERNAL_SECRET_HEADER = 'x-internal-secret';

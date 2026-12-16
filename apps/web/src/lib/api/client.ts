@@ -1,7 +1,16 @@
-import type { ApiFailure, ApiSuccess } from '@backendmasters/shared';
+import { INTERNAL_SECRET_HEADER, type ApiFailure, type ApiSuccess } from '@backendmasters/shared';
 import { env } from '@/lib/env';
 
 const REQUEST_TIMEOUT_MS = 5000;
+
+/**
+ * Proves a request comes from this site, using the secret it shares with the API. The API then
+ * leaves it out of the per-address limit for direct callers, since every reader's request
+ * reaches the API from this site's servers, and limits readers through `checkRateLimit` instead.
+ */
+export function internalHeaders(): Record<string, string> {
+  return env.REVALIDATE_SECRET ? { [INTERNAL_SECRET_HEADER]: env.REVALIDATE_SECRET } : {};
+}
 
 export class ApiError extends Error {
   constructor(
@@ -23,7 +32,7 @@ export async function apiFetch<T, M extends object = object>(
   const response = await fetch(`${env.API_URL}${path}`, {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     ...init,
-    headers: { Accept: 'application/json', ...init?.headers },
+    headers: { Accept: 'application/json', ...internalHeaders(), ...init?.headers },
   });
 
   const body = (await response.json().catch(() => null)) as ApiSuccess<T, M> | ApiFailure | null;

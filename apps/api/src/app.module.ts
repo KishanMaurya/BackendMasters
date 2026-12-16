@@ -11,6 +11,7 @@ import { CategoriesModule } from './modules/categories/categories.module.js';
 import { DsaModule } from './modules/dsa/dsa.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { InterviewModule } from './modules/interview/interview.module.js';
+import { RateLimitModule } from './modules/rate-limit/rate-limit.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 import { TagsModule } from './modules/tags/tags.module.js';
 import { SupabaseModule } from './supabase/supabase.module.js';
@@ -19,6 +20,7 @@ import { SupabaseModule } from './supabase/supabase.module.js';
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv, cache: true }),
     SupabaseModule,
+    RateLimitModule,
     HealthModule,
     CategoriesModule,
     TagsModule,
