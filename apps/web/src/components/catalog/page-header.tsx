@@ -12,11 +12,14 @@ export function PageHeader({
   title,
   lede,
   illustration,
+  children,
 }: {
   crumbs: readonly Crumb[];
   title: string;
   lede: string;
   illustration?: ReactNode;
+  /** Below the lede, such as the reader's progress. */
+  children?: ReactNode;
 }) {
   return (
     <header className="relative overflow-hidden border-b">
@@ -55,6 +58,7 @@ export function PageHeader({
             {title}
           </h1>
           <p className="bm-enter max-w-2xl text-lg leading-relaxed text-muted-foreground">{lede}</p>
+          {children}
         </div>
         {illustration && (
           <InView className="bm-enter mx-auto w-full max-w-64 md:max-w-xs">{illustration}</InView>

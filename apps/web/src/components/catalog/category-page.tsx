@@ -8,14 +8,22 @@ import { ArticleGridSkeleton } from '@/features/articles/components/article-card
 import { ArticleGrid } from '@/features/articles/components/article-grid';
 import { ArticlesUnavailable } from '@/features/articles/components/articles-unavailable';
 import { listingHref } from '@/features/articles/listing-params';
-import { getArticlesByCategory, getTagUsage } from '@/features/articles/queries';
+import { getArticlesByCategory, getTagUsage, getTrackCounts } from '@/features/articles/queries';
 import { getCategory, topicAnchor } from '@/features/catalog/categories';
+import { TrackProgress } from '@/features/progress/components/track-progress';
 import { JsonLd } from '@/features/seo/json-ld';
 import { pageMetadata } from '@/features/seo/metadata';
 import { breadcrumbData } from '@/features/seo/structured-data';
 import { env } from '@/lib/env';
+import { trackTotal } from './category-card';
 import { PageHeader } from './page-header';
 import { Eyebrow } from './section-heading';
+
+/** The reader's progress through this track, which needs the published total. */
+async function TrackProgressFor({ slug }: { slug: CategorySlug }) {
+  const counts = await getTrackCounts();
+  return <TrackProgress track={slug} total={trackTotal(counts[slug])} className="max-w-sm" />;
+}
 
 export function categoryMetadata(slug: CategorySlug): Metadata {
   const category = getCategory(slug);
@@ -56,7 +64,11 @@ export function CategoryPage({
         title={category.title}
         lede={category.lede}
         illustration={<Illustration live title={`${category.name} illustration`} />}
-      />
+      >
+        <Suspense fallback={null}>
+          <TrackProgressFor slug={slug} />
+        </Suspense>
+      </PageHeader>
 
       <div className="mx-auto grid w-full max-w-7xl gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[1.6fr_1fr] lg:gap-16">
         {children ?? (

@@ -5,6 +5,7 @@ import { LevelBadge } from '@/components/catalog/difficulty-badge';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { renderArticle } from '@/features/articles/rendered-article';
 import { PracticeMode } from '@/features/interview/components/practice-mode';
+import { CompleteButton } from '@/features/progress/components/complete-button';
 import {
   interviewHref,
   interviewRandomHref,
@@ -195,7 +196,14 @@ export default async function InterviewQuestionPage({
           </section>
         )}
 
-        <nav aria-label="Keep practising" className="flex flex-wrap gap-2 border-t pt-8">
+        <CompleteButton
+          kind="question"
+          slug={question.slug}
+          track="interview-questions"
+          className="border-t pt-8"
+        />
+
+        <nav aria-label="Keep practising" className="flex flex-wrap gap-2">
           {/* Plain links, so the random pick isn't prefetched and repeated. */}
           <a
             href={interviewRandomHref({ level: question.level })}
