@@ -115,6 +115,28 @@ describe('Content API (local Supabase)', () => {
     expect(categories.find((c) => c.slug === 'observability')?.articleCount).toBe(1);
   });
 
+  it('counts published problems on the DSA track and questions on the interview track', async () => {
+    const [{ body: categories }, { body: problems }, { body: questions }] = await Promise.all([
+      get('/categories').expect(200),
+      get('/dsa-problems').expect(200),
+      get('/interview-questions').expect(200),
+    ]);
+    const bySlug = new Map(
+      (categories.data as CategorySummary[]).map((category) => [category.slug, category]),
+    );
+
+    // The seed has drafts of both, which the list totals already leave out.
+    expect(problems.meta.pagination.total).toBeGreaterThan(0);
+    expect(questions.meta.pagination.total).toBeGreaterThan(0);
+    expect(bySlug.get('dsa')?.problemCount).toBe(problems.meta.pagination.total);
+    expect(bySlug.get('interview-questions')?.questionCount).toBe(questions.meta.pagination.total);
+
+    for (const category of bySlug.values()) {
+      if (category.slug !== 'dsa') expect(category.problemCount).toBe(0);
+      if (category.slug !== 'interview-questions') expect(category.questionCount).toBe(0);
+    }
+  });
+
   it('lists every published slug and no drafts', async () => {
     const { body } = await get('/articles/slugs').expect(200);
     expect(body.data).toEqual(PUBLISHED_NEWEST_FIRST);

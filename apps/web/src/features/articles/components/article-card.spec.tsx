@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ArticleSummary } from '@backendmasters/shared';
 import { contentLabel } from '@/components/catalog/category-card';
+import type { TrackCounts } from '@/features/articles/queries';
 import { ArticleCard, formatDate } from './article-card';
 
 const ARTICLE: ArticleSummary = {
@@ -48,10 +49,29 @@ describe('formatDate', () => {
 });
 
 describe('contentLabel', () => {
-  it('prefers article counts and falls back to planned topics', () => {
-    expect(contentLabel(3, 12)).toBe('3 articles');
-    expect(contentLabel(1, 12)).toBe('1 article');
-    expect(contentLabel(0, 12)).toBe('12 topics');
+  it('shows article counts and falls back to planned topics', () => {
+    const only = (counts: Partial<TrackCounts>): TrackCounts => ({
+      articleCount: 0,
+      problemCount: 0,
+      questionCount: 0,
+      ...counts,
+    });
+    expect(contentLabel(only({ articleCount: 3 }), 12)).toBe('3 articles');
+    expect(contentLabel(only({ articleCount: 1 }), 12)).toBe('1 article');
+    expect(contentLabel(only({}), 12)).toBe('12 topics');
     expect(contentLabel(undefined, 12)).toBe('12 topics');
+    expect(contentLabel(undefined, 1)).toBe('1 topic');
+  });
+
+  it('puts problems and questions before articles', () => {
+    expect(contentLabel({ articleCount: 1, problemCount: 8, questionCount: 0 }, 12)).toBe(
+      '8 problems · 1 article',
+    );
+    expect(contentLabel({ articleCount: 2, problemCount: 0, questionCount: 1 }, 12)).toBe(
+      '1 question · 2 articles',
+    );
+    expect(contentLabel({ articleCount: 0, problemCount: 0, questionCount: 9 }, 12)).toBe(
+      '9 questions',
+    );
   });
 });

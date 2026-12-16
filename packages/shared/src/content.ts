@@ -68,6 +68,10 @@ export interface CategorySummary {
   name: string;
   description: string;
   articleCount: number;
+  /** Published DSA problems. Only the DSA track has any. */
+  problemCount: number;
+  /** Published interview questions. Only the interview track has any. */
+  questionCount: number;
 }
 
 /** Topics of the DSA module. Problems store the slug. */
