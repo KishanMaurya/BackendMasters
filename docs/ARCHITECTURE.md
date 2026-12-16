@@ -82,6 +82,17 @@ Each NestJS module follows `controller → service → repository`. Only reposit
 
 Defence in depth for admin writes: `AdminGuard` rejects non-admins in the API, and RLS policies check `is_admin()` in the database. A bug in either one alone doesn't expose a write.
 
+### Rate limits
+
+Every reader's request reaches the API from the website's servers, so the API can't limit readers by the address it sees. Instead:
+
+- **The website identifies the reader** from the address Vercel sets, and asks the API (`POST /internal/rate-limit`) before a search, a suggestion, a view or a sign-in. Sign-in is limited per address and per account, the account as a hash of the email.
+- **The API keeps the counters in memory.** It runs as one long-lived container, so they're exact. The website runs as many short-lived instances and couldn't hold them.
+- **The shared secret proves the website.** Its requests carry `REVALIDATE_SECRET` and skip the per-address limit (300 a minute) that applies to anyone calling the API directly. Without the secret, the internal route answers 404.
+- **Checks fail open.** If the API can't answer, the request goes ahead, so a limiter fault never takes the site down.
+
+The limits are in `apps/api/src/modules/rate-limit/rate-limit.policy.ts`.
+
 ### Admin sessions
 
 The browser never holds a usable token in script. Sign-in runs in a Server Action, and the session lives in an `httpOnly` cookie limited to `/admin`, so public pages never receive it. Server Actions and admin pages read the cookie on the server and forward the access token to the API.

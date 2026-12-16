@@ -16,6 +16,12 @@ const envSchema = z
     SUPABASE_SECRET_KEY: optionalString,
     WEB_REVALIDATE_URL: z.preprocess(blankToUndefined, z.url().optional()),
     REVALIDATE_SECRET: z.preprocess(blankToUndefined, z.string().min(32).optional()),
+    // Proxies in front of the API, such as the host's load balancer. Decides which address in
+    // X-Forwarded-For is the caller's, for rate limits. Defaults to 1 in production, 0 otherwise.
+    TRUST_PROXY_HOPS: z.preprocess(
+      blankToUndefined,
+      z.coerce.number().int().min(0).max(5).optional(),
+    ),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;

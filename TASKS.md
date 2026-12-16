@@ -119,6 +119,7 @@ These need your accounts or decisions.
 - [x] Apply the migration to hosted Supabase
 - [x] Track cards count DSA problems and interview questions, not only articles
 - [x] Count article views: one per browser per day, bots ignored, nothing stored about readers
+- [x] Rate limits on search, suggestions, view counting and sign-in (per address and per account), and on direct API callers
 
 ## After launch
 
@@ -126,6 +127,5 @@ These need your accounts or decisions.
 - [ ] Redirects for changed article slugs
 - [ ] Remove unused images from storage
 - [ ] Multi-factor sign-in for administrators
-- [ ] Rate limits on search, and on sign-in per user rather than per server address
 - [ ] A content security policy
 - [ ] Keep the language choice across DSA problems

@@ -1,4 +1,5 @@
 import Form from 'next/form';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { contentPath, type ContentKind } from '@backendmasters/shared';
 import { DifficultyBadge } from '@/components/catalog/difficulty-badge';
@@ -6,6 +7,7 @@ import { PageLinks } from '@/components/catalog/page-links';
 import { CategoryCard } from '@/components/catalog/category-card';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { CATEGORIES } from '@/features/catalog/categories';
+import { checkRateLimit, clientAddress } from '@/features/rate-limit/rate-limit';
 import { getAllTags, searchContent } from '../queries';
 import { parseSearchFilters, RESULTS_PER_PAGE, searchHref } from '../search-params';
 
@@ -24,7 +26,12 @@ export async function SearchResults({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const filters = parseSearchFilters(await searchParams);
-  const [page, tags] = await Promise.all([filters.q ? searchContent(filters) : null, getAllTags()]);
+  const limit = filters.q ? await checkRateLimit('search', clientAddress(await headers())) : null;
+  const limited = limit !== null && !limit.allowed;
+  const [page, tags] = await Promise.all([
+    filters.q && !limited ? searchContent(filters) : null,
+    getAllTags(),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -80,6 +87,11 @@ export async function SearchResults({
             ))}
           </div>
         </section>
+      ) : limited ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          That&apos;s a lot of searches in a short time. Please wait {limit.retryAfterSeconds}{' '}
+          {limit.retryAfterSeconds === 1 ? 'second' : 'seconds'} and try again.
+        </p>
       ) : page === null ? (
         <p role="status" className="text-sm text-muted-foreground">
           Search isn&apos;t available right now. Please try again in a moment.
