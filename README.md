@@ -13,7 +13,7 @@
 
 ## Getting started
 
-Requires Node 22.12 or newer. Docker is only needed for a local Supabase.
+Requires Node 24. Run `nvm use` to switch, since `.nvmrc` pins it. Docker is only needed for a local Supabase.
 
 ```bash
 npm install
