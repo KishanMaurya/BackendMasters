@@ -118,10 +118,10 @@ These need your accounts or decisions.
 - [x] Practice mode: write your answer, then check it. Saved in the browser
 - [x] Apply the migration to hosted Supabase
 - [x] Track cards count DSA problems and interview questions, not only articles
+- [x] Count article views: one per browser per day, bots ignored, nothing stored about readers
 
 ## After launch
 
-- [ ] Count article views. Nothing writes to `article_views` yet, so the dashboard's view counts stay at 0
 - [ ] Reader accounts and bookmarks, if wanted. The table exists, with no screens
 - [ ] Redirects for changed article slugs
 - [ ] Remove unused images from storage

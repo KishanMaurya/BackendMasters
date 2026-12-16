@@ -1,5 +1,11 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
+import {
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { ArticleDetail, ArticleSummary } from '@backendmasters/shared';
 import { ApiOkEnvelope } from '../../common/http/api-envelope.decorator.js';
 import type { Paginated } from '../../common/http/paginated.js';
@@ -34,6 +40,18 @@ export class ArticlesController {
   @ApiNotFoundResponse({ description: 'No published article has this slug' })
   related(@Param() { slug }: SlugParam): Promise<ArticleSummary[]> {
     return this.articles.getRelated(slug);
+  }
+
+  @Post(':slug/views')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Count one view of a published article',
+    description: 'Called by the website. Stores the time only, nothing about the reader.',
+  })
+  @ApiNoContentResponse({ description: 'The view was counted' })
+  @ApiNotFoundResponse({ description: 'No published article has this slug' })
+  recordView(@Param() { slug }: SlugParam): Promise<void> {
+    return this.articles.recordView(slug);
   }
 
   @Get(':slug')

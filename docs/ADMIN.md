@@ -57,7 +57,7 @@ If the editor warns that the site could not be refreshed, the change is saved, a
 
 - **Changing a published slug breaks links to it.** The editor warns about this, but there are no redirects yet.
 - **Replaced or removed images stay in storage.** Nothing is deleted automatically, so unused files will build up slowly.
-- **View counts stay at 0.** Nothing records views yet, so ignore those dashboard numbers for now.
+- **View counts are approximate.** An article page counts one view per browser per day, once it's actually on screen. Obvious bots are ignored, and nothing about the reader is stored. Your own visits to the live site count too; previews of drafts don't. Problems and questions aren't counted.
 - **Category descriptions** are edited here, but the category pages use their own text from `features/catalog/categories.ts`. Names appear on article cards and pages.
 - **DSA problems and questions publish immediately.** Only articles can be scheduled, and the preview button is only on the article editor. Check a problem or question with View live after publishing.
 - **No multi-factor sign-in yet.** Consider turning it on before launch, since this account can change everything on the site.

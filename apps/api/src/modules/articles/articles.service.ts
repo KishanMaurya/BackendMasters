@@ -39,6 +39,11 @@ export class ArticlesService {
     return [...related, ...newest.filter((item) => !seen.has(item.slug))].slice(0, limit);
   }
 
+  async recordView(slug: string): Promise<void> {
+    const recorded = await this.articles.recordView(slug);
+    if (!recorded) throw new NotFoundException('Article not found');
+  }
+
   async getBySlug(slug: string): Promise<ArticleDetail> {
     const article = await this.articles.findBySlug(slug);
     if (!article) throw new NotFoundException('Article not found');

@@ -58,6 +58,31 @@ export class ArticlesRepository {
     return data ? toArticleDetail(data as unknown as ArticleDetailRow) : null;
   }
 
+  /**
+   * Records one view of a published article, returning false when there is none with this slug.
+   * The lookup uses the anonymous client, so RLS decides what counts as published and due. Readers
+   * can't write views, so the insert alone uses the server's own client. Nothing about the reader
+   * is stored.
+   */
+  async recordView(slug: string): Promise<boolean> {
+    const { data, error } = await this.supabase.publicClient
+      .from('articles')
+      .select('id')
+      .eq('status', 'published')
+      .eq('slug', slug)
+      .maybeSingle();
+
+    if (error) throw databaseFailure('Finding an article to count a view', error);
+    if (!data) return false;
+
+    const { error: insertError } = await this.supabase.adminClient
+      .from('article_views')
+      .insert({ article_id: data.id });
+
+    if (insertError) throw databaseFailure('Recording an article view', insertError);
+    return true;
+  }
+
   /** Every published slug, for prerendering. PostgREST caps a response at 1000 rows. */
   async findAllSlugs(): Promise<string[]> {
     const { data, error } = await this.supabase.publicClient
