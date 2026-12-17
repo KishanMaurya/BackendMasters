@@ -1,11 +1,11 @@
 'use client';
 
 import type { CategorySlug } from '@backendmasters/shared';
-import { cn } from '@/lib/utils';
-import { completedInTrack } from '../progress';
+import { completedInTrack, completedOf } from '../progress';
 import { useProgress } from '../progress-store';
+import { ProgressMeter } from './progress-meter';
 
-/** "3 of 12 done", with a bar. Shows nothing until the reader has completed something here. */
+/** Progress through a track. Shows nothing until the reader has completed something here. */
 export function TrackProgress({
   track,
   total,
@@ -19,27 +19,22 @@ export function TrackProgress({
   if (progress === null || total === 0) return null;
   const done = completedInTrack(progress, track, total);
   if (done === 0) return null;
+  return <ProgressMeter done={done} total={total} className={className} />;
+}
 
-  const percent = Math.round((done / total) * 100);
-  return (
-    <div className={cn('space-y-1.5', className)}>
-      <div className="flex justify-between font-mono text-xs text-muted-foreground">
-        <span>
-          {done} of {total} done
-        </span>
-        <span aria-hidden>{percent}%</span>
-      </div>
-      <div
-        role="progressbar"
-        aria-label="Your progress"
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={done}
-        aria-valuetext={`${done} of ${total} done`}
-        className="h-1 overflow-hidden rounded-full bg-border"
-      >
-        <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
-      </div>
-    </div>
-  );
+/** Progress through a module's lessons, which are articles. Hidden until one is done. */
+export function LessonsProgress({
+  slugs,
+  label,
+  className,
+}: {
+  slugs: readonly string[];
+  label?: string;
+  className?: string;
+}) {
+  const progress = useProgress();
+  if (progress === null || slugs.length === 0) return null;
+  const done = completedOf(progress, 'article', slugs);
+  if (done === 0) return null;
+  return <ProgressMeter done={done} total={slugs.length} label={label} className={className} />;
 }

@@ -84,3 +84,12 @@ export function completedInTrack(progress: Progress, track: CategorySlug, total:
   const done = Object.values(progress.items).filter((entry) => entry.track === track).length;
   return Math.min(done, total);
 }
+
+/** How many of these items are complete, such as the lessons of a module. */
+export function completedOf(
+  progress: Progress,
+  kind: ProgressKind,
+  slugs: readonly string[],
+): number {
+  return slugs.filter((slug) => isComplete(progress, kind, slug)).length;
+}

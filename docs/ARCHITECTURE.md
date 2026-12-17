@@ -99,6 +99,7 @@ The browser never holds a usable token in script. Sign-in runs in a Server Actio
 
 - **`proxy.ts` only refreshes the session.** It makes no access decisions. Redirecting there would turn a session that expired during a save into a lost edit.
 - **Server Actions are public endpoints,** so each validates its input and relies on the API's check rather than on the page having loaded.
+- **Curriculum saves are one transaction too.** `save_curriculum_module` writes a module and the order of its lessons together, with the same caller rights and stale-save check, and names any article that's already a lesson in another module.
 - **Article saves are one transaction.** The `save_article` function writes the article and its tags together, runs as the caller so RLS applies, and refuses a save based on an out-of-date version.
 - **Uploads are identified by their first bytes,** not by the name or type a client sends. SVG is refused because it can carry scripts. Files get random names.
 
@@ -119,6 +120,9 @@ erDiagram
   articles ||--o{ article_views : receives
   categories ||--o{ interview_questions : groups
   categories ||--o{ dsa_problems : groups
+  categories ||--o{ curriculum_modules : illustrates
+  curriculum_modules ||--o{ curriculum_lessons : orders
+  articles ||--o| curriculum_lessons : taught_as
 ```
 
 Defined in `supabase/migrations`. Three rules are worth knowing before changing it:
@@ -163,11 +167,14 @@ Other things to know:
 
 ## 7. How the learning modules work
 
-| Track                                                | Content                                                          | Where it lives                                                               |
-| ---------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| DSA                                                  | Problems with examples, approaches, a dry run and four languages | `dsa_problems`, `/dsa`, `/dsa/[slug]`                                        |
-| Interview                                            | Searchable questions with filters                                | `interview_questions`, `/interview-questions`, `/interview-questions/[slug]` |
-| LLD, HLD, system design, AWS, observability, backend | Articles grouped into topics                                     | `articles`, by tag                                                           |
+| Track                                                | Content                                                          | Where it lives                                                                  |
+| ---------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| DSA                                                  | Problems with examples, approaches, a dry run and four languages | `dsa_problems`, `/dsa`, `/dsa/[slug]`                                           |
+| Interview                                            | Searchable questions with filters                                | `interview_questions`, `/interview-questions`, `/interview-questions/[slug]`    |
+| LLD, HLD, system design, AWS, observability, backend | Articles grouped into topics                                     | `articles`, by tag                                                              |
+| Curriculum                                           | Numbered modules of articles, taught in order                    | `curriculum_modules`, `curriculum_lessons`, `/curriculum`, `/curriculum/[slug]` |
+
+**The curriculum** puts existing articles in order. A module is published or draft on its own; a lesson shows only once both its module and its article are published, which RLS enforces. A lesson's topics are its article's H2 headings, read by `lessonTopics` in the shared package, and link to the anchors `rehype-slug` gives them. An article is a lesson in at most one module, so its page can say "Lesson 2 of 3" and link to the next lesson, or the next module after the last one. A published module with no published lessons is listed as coming soon, with no page of its own.
 
 - **Topics are tags.** A topic's tag slug is its name in `features/catalog/categories.ts` run through `topicAnchor`, and a migration creates those tags so they exist in production. A topic links to its articles as soon as one is published with that tag. Tag an article with the matching topic, or it won't appear under that topic.
 - **Sections are Markdown.** Problems and questions store Markdown and render through the same sanitized pipeline as articles. Code goes through `codeFence`, so backticks in code can't break out of the block.

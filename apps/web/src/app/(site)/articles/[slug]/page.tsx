@@ -8,6 +8,8 @@ import { formatDate } from '@/features/articles/components/article-card';
 import { ReadingProgress } from '@/features/articles/components/reading-progress';
 import { TableOfContents } from '@/features/articles/components/table-of-contents';
 import { ViewCounter } from '@/features/articles/components/view-counter';
+import { LessonBadge, LessonNav } from '@/features/curriculum/components/lesson-nav';
+import { getLessonContext } from '@/features/curriculum/queries';
 import { CompleteButton } from '@/features/progress/components/complete-button';
 import { listingHref } from '@/features/articles/listing-params';
 import { getArticle, getArticleSlugs, getRelatedArticles } from '@/features/articles/queries';
@@ -55,9 +57,10 @@ export default async function ArticlePage({ params }: PageProps<'/articles/[slug
   const article = await getArticle(slug);
   if (!article) notFound();
 
-  const [{ content, headings }, related] = await Promise.all([
+  const [{ content, headings }, related, lesson] = await Promise.all([
     renderArticle(article.content),
     getRelatedArticles(slug),
+    getLessonContext(slug),
   ]);
   const category = getCategory(article.categorySlug);
   const showToc = headings.length >= 2;
@@ -103,7 +106,7 @@ export default async function ArticlePage({ params }: PageProps<'/articles/[slug
             </ol>
           </nav>
           <div className="max-w-3xl space-y-4">
-            <Eyebrow>{article.categoryName}</Eyebrow>
+            {lesson ? <LessonBadge lesson={lesson} /> : <Eyebrow>{article.categoryName}</Eyebrow>}
             <h1 className="text-4xl leading-[1.1] font-semibold tracking-tight sm:text-5xl">
               {article.title}
             </h1>
@@ -180,6 +183,7 @@ export default async function ArticlePage({ params }: PageProps<'/articles/[slug
             track={article.categorySlug}
             className="mt-10 border-t pt-6"
           />
+          {lesson && <LessonNav lesson={lesson} className="mt-8" />}
         </div>
       </div>
 

@@ -644,3 +644,47 @@ where slug = 'how-load-balancers-distribute-traffic';
 update public.articles set content = content || E'\n\n## See it working\n\n```explainer\ncaching\n```\n'
 where slug = 'cache-stampede-explained';
 
+
+-- The curriculum: numbered modules of articles. 7 and 8 have no lessons yet, so they show as
+-- coming soon. Module 4's second lesson is a draft article, which readers don't see.
+insert into public.curriculum_modules (position, slug, title, description, category_id, status) values
+  (1, 'scaling-a-service', 'Scaling a Service',
+    'One server is not enough. Spread requests across many, keep hot data close, and stop a cache miss from taking the database down.',
+    (select id from public.categories where slug = 'hld'), 'published'),
+  (2, 'rate-limiting-and-retries', 'Rate Limiting and Safe Retries',
+    'Demand can exceed capacity. Cap who may call, and make retries safe so a timeout never charges a customer twice.',
+    (select id from public.categories where slug = 'system-design'), 'published'),
+  (3, 'queues-and-messaging', 'Queues and Messaging',
+    'Put a buffer between fast and slow parts, and decide what happens to a message that keeps failing.',
+    (select id from public.categories where slug = 'aws'), 'published'),
+  (4, 'observability', 'Observability',
+    'You cannot fix what you cannot see. Set targets users would notice, and measure against them.',
+    (select id from public.categories where slug = 'observability'), 'published'),
+  (5, 'designing-code', 'Designing Code',
+    'Keep code easy to change. Swap behaviour without rewriting the code that uses it.',
+    (select id from public.categories where slug = 'lld'), 'published'),
+  (6, 'problem-solving-patterns', 'Problem-Solving Patterns',
+    'Recognise the pattern behind a problem, then move from the obvious solution to the fast one.',
+    (select id from public.categories where slug = 'dsa'), 'published'),
+  (7, 'databases-and-replication', 'Databases and Replication',
+    'One copy of the data is a single point of failure. Copy it, agree on what a read may return, and split it across machines.',
+    (select id from public.categories where slug = 'hld'), 'published'),
+  (8, 'design-walkthroughs', 'Design Walkthroughs',
+    'Whole-system interview designs, each taken from requirements and numbers through the API, the data model, scaling and failure.',
+    (select id from public.categories where slug = 'system-design'), 'published');
+
+insert into public.curriculum_lessons (module_id, article_id, position)
+select m.id, a.id, lesson.position
+from (values
+  ('scaling-a-service', 'how-load-balancers-distribute-traffic', 1),
+  ('scaling-a-service', 'cache-stampede-explained', 2),
+  ('rate-limiting-and-retries', 'rate-limiter-system-design', 1),
+  ('rate-limiting-and-retries', 'idempotency-keys-for-safe-retries', 2),
+  ('queues-and-messaging', 'sqs-dead-letter-queues', 1),
+  ('observability', 'sli-slo-sla-explained', 1),
+  ('observability', 'draft-sre-golden-signals', 2),
+  ('designing-code', 'strategy-pattern-in-practice', 1),
+  ('problem-solving-patterns', 'sliding-window-pattern', 1)
+) as lesson (module_slug, article_slug, position)
+join public.curriculum_modules m on m.slug = lesson.module_slug
+join public.articles a on a.slug = lesson.article_slug;

@@ -8,6 +8,7 @@ import { validateEnv } from './config/env.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { ArticlesModule } from './modules/articles/articles.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
+import { CurriculumModule } from './modules/curriculum/curriculum.module.js';
 import { DsaModule } from './modules/dsa/dsa.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { InterviewModule } from './modules/interview/interview.module.js';
@@ -23,6 +24,7 @@ import { SupabaseModule } from './supabase/supabase.module.js';
     RateLimitModule,
     HealthModule,
     CategoriesModule,
+    CurriculumModule,
     TagsModule,
     ArticlesModule,
     DsaModule,
