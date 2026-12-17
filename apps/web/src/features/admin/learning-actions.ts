@@ -3,21 +3,30 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type {
+  AdminCurriculumModule,
   AdminDsaProblem,
   AdminInterviewQuestion,
   ContentChange,
+  CurriculumModuleInput,
   DsaProblemInput,
   InterviewQuestionInput,
 } from '@backendmasters/shared';
 import { ApiError } from '@/lib/api/client';
 import { NOT_REVALIDATED_WARNING, type ActionResult } from './action-result';
 import { adminFetch } from './api';
-import { dsaProblemSchema, interviewQuestionSchema, toFieldErrors, uuidSchema } from './schemas';
+import {
+  curriculumModuleSchema,
+  dsaProblemSchema,
+  interviewQuestionSchema,
+  toFieldErrors,
+  uuidSchema,
+} from './schemas';
 
 /** Public endpoints, like every Server Action. See actions.ts. */
 const COLLECTIONS = {
   dsa: { api: '/admin/dsa-problems', page: '/admin/dsa' },
   question: { api: '/admin/interview-questions', page: '/admin/interview' },
+  module: { api: '/admin/curriculum/modules', page: '/admin/curriculum' },
 } as const;
 
 type Collection = keyof typeof COLLECTIONS;
@@ -157,4 +166,36 @@ export async function unpublishInterviewQuestion(
 
 export async function deleteInterviewQuestion(id: string): Promise<ActionResult> {
   return remove('question', id);
+}
+
+export async function saveCurriculumModule(
+  id: string | null,
+  expectedUpdatedAt: string | null,
+  input: CurriculumModuleInput,
+): Promise<ActionResult<AdminCurriculumModule>> {
+  const parsed = curriculumModuleSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: 'Fix the highlighted fields.',
+      fieldErrors: toFieldErrors(parsed.error),
+    };
+  }
+  return save('module', id, expectedUpdatedAt, parsed.data);
+}
+
+export async function publishCurriculumModule(
+  id: string,
+): Promise<ActionResult<AdminCurriculumModule>> {
+  return changeStatus('module', id, 'publish');
+}
+
+export async function unpublishCurriculumModule(
+  id: string,
+): Promise<ActionResult<AdminCurriculumModule>> {
+  return changeStatus('module', id, 'unpublish');
+}
+
+export async function deleteCurriculumModule(id: string): Promise<ActionResult> {
+  return remove('module', id);
 }

@@ -221,6 +221,95 @@ export type Database = {
         };
         Relationships: [];
       };
+      curriculum_lessons: {
+        Row: {
+          article_id: string;
+          module_id: string;
+          position: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          article_id: string;
+          module_id: string;
+          position: number;
+        };
+        Update: {
+          article_id?: string;
+          module_id?: string;
+          position?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'curriculum_lessons_article_id_fkey';
+            columns: ['article_id'];
+            isOneToOne: true;
+            referencedRelation: 'articles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'curriculum_lessons_module_id_fkey';
+            columns: ['module_id'];
+            isOneToOne: false;
+            referencedRelation: 'curriculum_modules';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      curriculum_modules: {
+        Row: {
+          category_id: string;
+          created_at: string;
+          description: string;
+          id: string;
+          position: number;
+          published_at: string | null;
+          slug: string;
+          status: Database['public']['Enums']['content_status'];
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id: string;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          position: number;
+          published_at?: string | null;
+          slug: string;
+          status?: Database['public']['Enums']['content_status'];
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          category_id?: string;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          position?: number;
+          published_at?: string | null;
+          slug?: string;
+          status?: Database['public']['Enums']['content_status'];
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'curriculum_modules_category_id_fkey';
+            columns: ['category_id'];
+            isOneToOne: false;
+            referencedRelation: 'categories';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'curriculum_modules_category_id_fkey';
+            columns: ['category_id'];
+            isOneToOne: false;
+            referencedRelation: 'category_summaries';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       dsa_problems: {
         Row: {
           brute_force_approach: string;
@@ -479,6 +568,19 @@ export type Database = {
           p_seo_title: string;
           p_slug: string;
           p_tag_ids: string[];
+          p_title: string;
+        };
+        Returns: string;
+      };
+      save_curriculum_module: {
+        Args: {
+          p_article_ids: string[];
+          p_category_id: string;
+          p_description: string;
+          p_expected_updated_at: string;
+          p_id: string;
+          p_position: number;
+          p_slug: string;
           p_title: string;
         };
         Returns: string;

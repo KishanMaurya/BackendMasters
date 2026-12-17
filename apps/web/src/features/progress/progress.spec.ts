@@ -1,5 +1,6 @@
 import {
   completedInTrack,
+  completedOf,
   EMPTY_PROGRESS,
   isComplete,
   parseProgress,
@@ -46,5 +47,14 @@ describe('progress', () => {
       },
     });
     expect(Object.keys(parseProgress(stored).items)).toEqual(['article:a']);
+  });
+});
+
+describe('completedOf', () => {
+  it('counts completed lessons among a set', () => {
+    let progress = setComplete(EMPTY_PROGRESS, 'article', 'a', 'hld', true);
+    progress = setComplete(progress, 'problem', 'b', 'dsa', true);
+    expect(completedOf(progress, 'article', ['a', 'b', 'c'])).toBe(1);
+    expect(completedOf(progress, 'article', [])).toBe(0);
   });
 });

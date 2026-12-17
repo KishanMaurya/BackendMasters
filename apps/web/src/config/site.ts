@@ -1,6 +1,7 @@
 export const NAV_ITEMS = [
   { label: 'Home', href: '/' },
   { label: 'Learn', href: '/learn' },
+  { label: 'Curriculum', href: '/curriculum' },
   { label: 'DSA', href: '/dsa' },
   { label: 'System Design', href: '/system-design' },
   { label: 'AWS', href: '/aws' },

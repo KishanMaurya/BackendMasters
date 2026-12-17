@@ -133,7 +133,8 @@ From the learnsystem.design review.
 - [ ] Multi-language code tabs in articles
 - [ ] Daily question and streak
 - [ ] Bottom tab bar on phones
-- [ ] Lesson structure with previous and next
+- [x] Curriculum: numbered modules of articles at `/curriculum`, managed in the admin, with lesson topics, progress, and previous and next lessons
+- [ ] Apply the curriculum migration to hosted Supabase, then create the modules in the admin
 
 ## After launch
 

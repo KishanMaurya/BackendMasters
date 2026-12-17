@@ -50,6 +50,13 @@ If the editor warns that the site could not be refreshed, the change is saved, a
   - **Level** is Junior, Mid or Senior: who the question is for. Readers filter by it, and "Random question" and "Another mid question" pick within it.
   - **Sources** are up to 10 links, each a title and a full `http(s)` address, shown under the answer. A row left blank is ignored.
   - Readers can turn on **practice mode** on any question. It hides the answer until they've written their own draft, which stays in their browser. The answer is always in the page for search engines.
+- **Curriculum** (`/admin/curriculum`): numbered modules of articles, taught in order. Readers see them at `/curriculum`.
+  - **Number** sets the order and shows as "Module 01". Each module needs its own.
+  - **Track** picks the illustration on the module's card and page.
+  - **Lessons** are articles. Add them, then put them in order with the arrow buttons. An article can be in one module only; the picker shows where the others already are. A lesson's topics are its article's H2 headings, so write those as the steps of the lesson.
+  - Draft articles can be added in advance. Readers only see them once they're published.
+  - A published module with no published lessons is shown as "Coming soon", so you can publish the whole syllabus before it's written.
+  - Deleting a module keeps its articles.
 - **Topic pages:** to list an article under a topic such as "Rate limiting", give it the tag with that name.
 - **Interactive explainers in an article:** add a code block with the language `explainer` and one of these names on its own line: `load-balancer`, `caching`, `sharding`, `kafka`, `tracing`, `sliding-window`.
 - **Quizzes in an article:** a code block with the language `quiz`. Put it before the part of the article that explains the answer, so readers guess first.

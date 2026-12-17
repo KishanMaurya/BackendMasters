@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import {
+  CATEGORY_SLUGS,
+  CURRICULUM_LIMITS,
   DSA_TOPIC_SLUGS,
   RESERVED_ARTICLE_SLUGS,
   RESERVED_DSA_SLUGS,
@@ -134,6 +136,32 @@ export const interviewQuestionSchema = z.object({
   codeLanguage: z.preprocess(blankToNull, z.string().max(20).nullable()),
   sources: sourcesField,
   relatedQuestionIds: z.array(z.uuid()).max(10, 'Use 10 related questions at most'),
+});
+
+export const curriculumModuleSchema = z.object({
+  number: z
+    .number({ error: 'Give it a number' })
+    .int('Use a whole number')
+    .min(CURRICULUM_LIMITS.number.min, 'Use a number from 1 to 99')
+    .max(CURRICULUM_LIMITS.number.max, 'Use a number from 1 to 99'),
+  slug: slugField([]),
+  title: z
+    .string()
+    .trim()
+    .min(1, 'Add a title')
+    .max(CURRICULUM_LIMITS.title, `Keep it under ${CURRICULUM_LIMITS.title} characters`),
+  description: z
+    .string()
+    .trim()
+    .max(
+      CURRICULUM_LIMITS.description,
+      `Keep it under ${CURRICULUM_LIMITS.description} characters`,
+    ),
+  categorySlug: z.enum(CATEGORY_SLUGS),
+  articleIds: z
+    .array(z.uuid())
+    .max(CURRICULUM_LIMITS.lessons, `Use ${CURRICULUM_LIMITS.lessons} lessons at most`)
+    .refine((ids) => new Set(ids).size === ids.length, 'An article is listed twice'),
 });
 
 export const uuidSchema = z.uuid();
