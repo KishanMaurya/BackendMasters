@@ -1,6 +1,14 @@
 'use client';
 
-import { Binary, ClipboardCheck, FileText, LayoutDashboard, ListOrdered, Tags } from 'lucide-react';
+import {
+  Binary,
+  ClipboardCheck,
+  FileText,
+  LayoutDashboard,
+  ListOrdered,
+  MessageSquare,
+  Tags,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -10,6 +18,7 @@ const LINKS = [
   { href: '/admin/curriculum', label: 'Curriculum', icon: ListOrdered, exact: false },
   { href: '/admin/dsa', label: 'DSA problems', icon: Binary, exact: false },
   { href: '/admin/interview', label: 'Interview questions', icon: ClipboardCheck, exact: false },
+  { href: '/admin/feedback', label: 'Feedback', icon: MessageSquare, exact: false },
   { href: '/admin/taxonomy', label: 'Categories & tags', icon: Tags, exact: false },
 ];
 

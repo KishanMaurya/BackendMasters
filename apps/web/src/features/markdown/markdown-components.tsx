@@ -1,9 +1,18 @@
-import { CircleAlert, Info, Lightbulb, OctagonAlert, TriangleAlert } from 'lucide-react';
+import {
+  BookOpen,
+  CircleAlert,
+  Info,
+  Lightbulb,
+  ListChecks,
+  OctagonAlert,
+  TriangleAlert,
+} from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import type { Components } from 'react-markdown';
 import type { Quiz } from '@backendmasters/shared';
 import { LazyExplainer } from '@/features/explainers/lazy-explainer';
 import { isExplainerName } from '@/features/explainers/names';
+import { RunnableCode } from '@/features/playground/components/runnable-code';
 import { QuizBlock, QuizProblem } from '@/features/quiz/quiz-block';
 import { CodeFrame } from './code-frame';
 import { MermaidDiagram } from './mermaid-diagram';
@@ -16,6 +25,7 @@ type DataProps = {
   'data-note'?: string;
   'data-quiz'?: string;
   'data-quiz-error'?: string;
+  'data-runnable'?: string;
   node?: unknown;
 };
 
@@ -25,6 +35,8 @@ const NOTES = {
   important: { label: 'Important', icon: CircleAlert },
   warning: { label: 'Warning', icon: TriangleAlert },
   caution: { label: 'Caution', icon: OctagonAlert },
+  prerequisites: { label: 'Before you start', icon: BookOpen },
+  takeaways: { label: 'Key takeaways', icon: ListChecks },
 } as const;
 
 function Pre(props: ComponentProps<'pre'> & DataProps) {
@@ -35,6 +47,7 @@ function Pre(props: ComponentProps<'pre'> & DataProps) {
     'data-explainer': explainer,
     'data-quiz': quiz,
     'data-quiz-error': quizError,
+    'data-runnable': runnable,
     node: _node,
     ...rest
   } = props;
@@ -48,10 +61,16 @@ function Pre(props: ComponentProps<'pre'> & DataProps) {
     return isExplainerName(explainer) ? <LazyExplainer name={explainer} /> : null;
   }
 
-  return (
+  const frame = (
     <CodeFrame code={code} language={language}>
       <pre {...rest} tabIndex={0} />
     </CodeFrame>
+  );
+  if (!runnable) return frame;
+  return (
+    <RunnableCode code={code} language={language}>
+      {frame}
+    </RunnableCode>
   );
 }
 

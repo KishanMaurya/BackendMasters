@@ -4,9 +4,13 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { SOLUTION_LANGUAGES } from '@backendmasters/shared';
 import { DifficultyBadge } from '@/components/catalog/difficulty-badge';
-import { topicName } from '@/features/dsa/components/dsa-listing';
+import { topicName } from '@/features/dsa/components/problem-list';
+import { PracticeProblem } from '@/features/dsa/components/practice-problem';
 import { SolutionTabs } from '@/features/dsa/components/solution-tabs';
+import { RememberView } from '@/features/learning/components/remember-view';
+import { SaveButton } from '@/features/learning/components/save-button';
 import { CompleteButton } from '@/features/progress/components/complete-button';
+import { practiceProgram } from '@/features/dsa/practice';
 import { getDsaProblem, getDsaSlugs } from '@/features/dsa/queries';
 import { renderArticle } from '@/features/articles/rendered-article';
 import { codeFence } from '@/features/markdown/code-fence';
@@ -61,6 +65,7 @@ export default async function DsaProblemPage({ params }: PageProps<'/dsa/[slug]'
   const problem = await getDsaProblem(slug);
   if (!problem) notFound();
 
+  const practice = practiceProgram(problem);
   const solutions = await Promise.all(
     SOLUTION_LANGUAGES.map(async ({ key, label, fence }) => ({
       key,
@@ -87,6 +92,7 @@ export default async function DsaProblemPage({ params }: PageProps<'/dsa/[slug]'
           { name: problem.title, path: `/dsa/${problem.slug}` },
         ])}
       />
+      <RememberView kind="problem" slug={problem.slug} title={problem.title} />
       <header className="border-b">
         <div className="mx-auto max-w-4xl space-y-4 px-4 py-10 sm:px-6 sm:py-14">
           <nav aria-label="Breadcrumb">
@@ -108,6 +114,9 @@ export default async function DsaProblemPage({ params }: PageProps<'/dsa/[slug]'
             {problem.title}
           </h1>
           <DifficultyBadge difficulty={problem.difficulty} />
+          <div>
+            <SaveButton kind="problem" slug={problem.slug} title={problem.title} />
+          </div>
         </div>
       </header>
 
@@ -146,6 +155,12 @@ export default async function DsaProblemPage({ params }: PageProps<'/dsa/[slug]'
                 <li key={constraint}>{constraint}</li>
               ))}
             </ul>
+          </Section>
+        )}
+
+        {practice && (
+          <Section id="practice" title="Try it yourself">
+            <PracticeProblem program={practice} slug={problem.slug} />
           </Section>
         )}
 

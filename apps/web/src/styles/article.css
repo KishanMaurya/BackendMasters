@@ -138,7 +138,8 @@
 .bm-note > * + * {
   margin-top: 0.5rem;
 }
-.bm-note[data-kind='tip'] {
+.bm-note[data-kind='tip'],
+.bm-note[data-kind='takeaways'] {
   --note: var(--primary);
 }
 .bm-note[data-kind='important'] {
@@ -445,4 +446,17 @@
   display: flex;
   gap: 0.75rem;
   border-color: color-mix(in oklab, var(--destructive) 50%, transparent);
+}
+
+/* The lab's connection points: a comfortable target around a small dot. */
+.bm-flow .bm-lab-handle {
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 2px solid var(--background);
+  background: var(--primary);
+}
+.bm-flow .bm-lab-handle::after {
+  position: absolute;
+  inset: -0.5rem;
+  content: '';
 }

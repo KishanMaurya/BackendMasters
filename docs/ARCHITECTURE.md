@@ -86,8 +86,9 @@ Defence in depth for admin writes: `AdminGuard` rejects non-admins in the API, a
 
 Every reader's request reaches the API from the website's servers, so the API can't limit readers by the address it sees. Instead:
 
-- **The website identifies the reader** from the address Vercel sets, and asks the API (`POST /internal/rate-limit`) before a search, a suggestion, a view or a sign-in. Sign-in is limited per address and per account, the account as a hash of the email.
-- **The API keeps the counters in memory.** It runs as one long-lived container, so they're exact. The website runs as many short-lived instances and couldn't hold them.
+- **The website identifies the reader** from the address Vercel sets, and asks the API (`POST /internal/rate-limit`) before a search, a suggestion, a view, feedback or a sign-in. Sign-in is limited per address and per account, the account as a hash of the email.
+- **The counters are in Supabase,** in the unlogged `rate_limit_windows` table, so every copy of the API shares them, as Lambda needs. Keys are hashed before they're stored, and a database error lets requests through. Without Supabase, as in some tests, they're kept in memory.
+- **On Lambda, the caller's address comes from AWS,** through the Lambda Web Adapter's `x-amzn-request-context` header. A Function URL passes `X-Forwarded-For` on as the caller sent it, so it isn't trusted there.
 - **The shared secret proves the website.** Its requests carry `REVALIDATE_SECRET` and skip the per-address limit (300 a minute) that applies to anyone calling the API directly. Without the secret, the internal route answers 404.
 - **Checks fail open.** If the API can't answer, the request goes ahead, so a limiter fault never takes the site down.
 
@@ -101,7 +102,7 @@ The browser never holds a usable token in script. Sign-in runs in a Server Actio
 - **Server Actions are public endpoints,** so each validates its input and relies on the API's check rather than on the page having loaded.
 - **Curriculum saves are one transaction too.** `save_curriculum_module` writes a module and the order of its lessons together, with the same caller rights and stale-save check, and names any article that's already a lesson in another module.
 - **Article saves are one transaction.** The `save_article` function writes the article and its tags together, runs as the caller so RLS applies, and refuses a save based on an out-of-date version.
-- **Uploads are identified by their first bytes,** not by the name or type a client sends. SVG is refused because it can carry scripts. Files get random names.
+- **Images go straight from the browser to storage.** The API hands out a one-time link for a random path, then checks the first bytes of what arrived and deletes anything that isn't the image type it claimed. The bucket refuses other types and files over 5 MB. SVG is refused because it can carry scripts.
 
 Setup and day-to-day use are in `ADMIN.md`.
 
@@ -118,6 +119,7 @@ erDiagram
   profiles ||--o{ bookmarks : saves
   articles ||--o{ bookmarks : saved_in
   articles ||--o{ article_views : receives
+  articles ||--o{ article_feedback : receives
   categories ||--o{ interview_questions : groups
   categories ||--o{ dsa_problems : groups
   categories ||--o{ curriculum_modules : illustrates
@@ -183,6 +185,81 @@ Other things to know:
 - **Search covers all three.** `search_content` runs as the caller, so RLS hides drafts, and ranks with `ts_rank`. Tags only exist on articles, so a tag filter limits results to articles. `search_suggestions` matches titles only.
 - **Sample content is local only.** `supabase/seed.sql` holds it, and `supabase db push` doesn't run that file.
 
+### The System Design Lab
+
+`/lab` runs entirely in the browser, in `features/lab`. It needs no API, and designs are kept in `localStorage`.
+
+- **`simulate.ts` is a steady-state model,** in plain functions with no React. Traffic flows down the connections, each component refuses what exceeds its capacity, then failures and waiting times are added up on the way back. Work behind a queue counts as backlog, not failure. Designs can't contain loops, which `connectionProblem` enforces and the model relies on.
+- **`catalog.ts` holds the numbers.** They're round figures for teaching, and the page says so. Changing one can make a challenge impossible or trivial, so `challenges.spec.ts` checks that every challenge fails at the start, has a working solution, and can't be won by the shortcut it's meant to rule out.
+- **Stored designs are checked** by `parseDesign` when they're read, so a damaged one is dropped rather than drawn.
+- **Each challenge has a link,** such as `/lab#flash-sale`.
+
+### Roadmaps and My learning
+
+Both are code and `localStorage`, with no API or tables of their own.
+
+- **Roadmaps are configuration,** in `features/roadmaps`. `steps.ts` lists every step once, so a step finished on one roadmap is finished on all. `roadmaps.ts` arranges steps into milestones. Renaming a step's key loses readers' ticks for it.
+- **Links come from what's published.** A step names topics, and `getPublished` counts the articles, problems and questions behind them. A step with nothing published has no link, and gains one by itself when an article is tagged with its topic, in any track.
+- **What readers do is in three keys:** `bm-progress` (articles, problems and questions completed), `bm-library` (saved, recent, roadmap steps, solved challenges and exercises, the roadmap followed) and `bm-lab` (designs). The playground adds `bm-playground` (code), and practice adds `bm-study` (scores, flashcards, bookmarks). `bm-feedback` lists the articles this browser has rated. Each has a version and a parser that drops anything malformed. `lib/browser-store.ts` shares them between components and tabs. They could later be merged into an account.
+- **A streak counts days something was finished,** by the reader's own calendar. Opening a page doesn't count. It lasts until the end of the day after.
+- **Solving a lab challenge ticks its step,** unless the design came from "Show one solution".
+- **`/my-learning` is static.** The server sends what's published, and the browser works out the rest. It's `noindex`, because it's empty for everyone else.
+
+### Code playground
+
+Readers' code is untrusted, and it never reaches our servers. `features/playground` runs it in the reader's own browser, behind three walls:
+
+1. **A sandboxed frame.** `sandbox="allow-scripts"` without `allow-same-origin` gives it an origin of its own, so it can't read this site's cookies, storage or pages.
+2. **A content security policy inside the frame** that starts from `default-src 'none'`, so it can't use the network.
+3. **A worker inside the frame.** An endless loop blocks the worker, not the page. Removing the frame kills it.
+
+Each run gets a new frame and at most 5 seconds. Output is limited too, in `RUN_LIMITS`.
+
+- **Messages from the frame are untrusted.** `parseEvent` checks the shape and size of each one, and output is only ever shown as text.
+- **Nothing runs until the reader presses Run.** A link can choose an example, but can't carry code.
+- **TypeScript is stripped, not checked.** Sucrase removes the types and keeps the line numbers, so errors point at the right line.
+- **`workerProgram` is sent to the frame as source text,** so it can't use anything outside itself. The unit tests run it that way. After changing it, also press Run on a production build, because minifying changes the source.
+- **DSA problems get an editor when their data allows it.** `practiceProgram` reads the function's signature from the stored JavaScript or TypeScript solution, and its checks from the examples. If it can't read either with confidence, the page has no editor.
+- **Checks run in the browser,** so a reader can fake a pass. They'd only fool themselves: nothing else depends on it.
+
+**Before adding a content security policy to the site:** a `srcdoc` frame also obeys the policy of the page around it. A site policy without `'unsafe-eval'` and `blob:` workers would stop the playground. Either allow them on pages with an editor, or serve the frame from an address of its own.
+
+### Quizzes and flashcards
+
+`features/practice` holds one set of questions and two ways to use it.
+
+- **Questions are code,** one file for each topic in `questions/`, like the lab's challenges. A change is reviewed and tested like any other. Moving them to the database would mean a table, an API module and an admin screen, and only `bank.ts` would need to change on the website.
+- **Each question has to make sense without its options,** because a flashcard doesn't show them. `bank.spec.ts` checks that, and that the right answer isn't usually the longest.
+- **To add one,** put it in its topic's file under the right level. Its `id` is how a reader's progress is stored, so don't rename it afterwards.
+- **A question missed in a quiz becomes a flashcard due today.** Each time a card is remembered it waits longer: 1, 3, 7, 14, 30, 60, then 120 days. Forgetting one starts it again. Studying ahead never moves a card further away.
+- **The timer compares clocks, not ticks,** so a sleeping tab doesn't gain time. Timed mode is always optional.
+- **Topic pages include every question and answer** in the HTML, closed, for search engines and readers without JavaScript. The timed test and the full deck load all the questions separately.
+- **`bm-practice` is not this.** It's the older setting for practice mode on interview questions.
+
+### Glossary
+
+Terms are code, in `features/glossary/terms`, with one file for each group. `glossary.spec.ts` checks that related terms and links exist.
+
+- **Don't rename a term's `slug`.** Articles link to it, as in `/glossary#idempotency`.
+- **`article` names the article that explains a term in full.** The link appears once that article is published.
+- **Entries are rendered on the server** and handed to the search as finished pieces, so the browser doesn't download the terms twice as code.
+- **Site search** shows a matching term above its results. It looks at names and other names, not definitions.
+
+### The homepage
+
+- **What it shows is chosen in two files.** `features/home/picks.ts` names the roadmaps, terms and code example, and a test checks they exist. `arrange-articles.ts` places the articles, so none appears twice.
+- **Popular articles** are ranked by views in the last 90 days, in the `popular_articles` view. Only the API's server key can read it. `GET /articles/popular` returns the articles in order, without the numbers.
+- **A section with nothing to show is left out**, and if the API can't be reached, everything that doesn't need it still appears.
+- **The code editor loads only when the reader presses Run.** Until then it's highlighted HTML.
+
+### Article feedback
+
+The page posts to `/api/article-feedback`, which checks it, applies the reader's limit and calls the API. As with views, only the API's server key can write the table, and only admins can read it.
+
+- **There's no free text,** so nobody sends something personal, and there's nothing to moderate. The reasons are listed in `FEEDBACK_REASONS` and in the table's check. To add one, change both, and the summary view.
+- **Nothing about the reader is stored,** so somebody who clears their browser can answer twice.
+- **The reader is told if it wasn't saved,** unlike a view.
+
 ## 8. Testing the data layer
 
 | Command            | Needs                                 | Proves                                                             |
@@ -198,7 +275,7 @@ The pgTAP suite was mutation-tested: exposing drafts, granting role updates and 
 | Risk                                                     | Impact                                                                                              | Mitigation                                                                                                                                         |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **The API is down during a Vercel build**                | Failed deploy if prerendering depends on it                                                         | Tested: the build succeeds, pages say articles can't be loaded, and that result expires in about a minute so the site recovers without a redeploy. |
-| **Cold starts on a low-cost API host**                   | Slow first ISR render                                                                               | Choose an always-on host. Vercel's cache means readers rarely hit the API directly.                                                                |
+| **Cold starts on a low-cost API host**                   | Slow first ISR render                                                                               | On Lambda a new copy takes 1–2 s to start. Vercel's cache means readers rarely hit the API directly.                                               |
 | **Latency between regions**                              | Every API call pays it                                                                              | Put the API and Supabase in the same region (Mumbai, `ap-south-1`, suits a `.in` audience).                                                        |
 | **Animation scope vs Core Web Vitals**                   | The brief lists GSAP, Motion, Lottie and React Flow, and loading all of them would hurt LCP and INP | Per-library budget, lazy loading, reduced-motion fallbacks (see `DESIGN_SYSTEM.md`).                                                               |
 | **Phase 2 builds pages before Phase 3 creates the data** | Temptation to hardcode mock articles                                                                | Phase 2 uses real category config and honest empty states behind a typed data interface. No fixture articles ship.                                 |
@@ -210,7 +287,7 @@ The pgTAP suite was mutation-tested: exposing drafts, granting role updates and 
 ## 10. Deployment
 
 - **Web:** Vercel project with root directory `apps/web`.
-- **API:** Container on an always-on Node host. Railway, Render, Fly.io and ECS Fargate all fit; still to be chosen. The Dockerfile is `apps/api/Dockerfile`.
+- **API:** AWS Lambda, from `infra/aws/template.yaml`, or a container on any Node host. Both use `apps/api/Dockerfile`; see `DEPLOYMENT.md`.
 - **Database:** Supabase. Migrations in `supabase/migrations` are the source of truth, applied with `supabase db push`.
 - **Domains:** `backendmasters.in` → web, `api.backendmasters.in` → API.
 

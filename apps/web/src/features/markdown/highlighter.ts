@@ -54,14 +54,25 @@ function getHighlighter(): Promise<Highlighter> {
   return instance;
 }
 
+const options = (lang: HighlightLanguage) => ({
+  lang,
+  themes: THEMES,
+  // Both themes are emitted as CSS variables. article.css picks one, so switching needs no JS.
+  defaultColor: false as const,
+});
+
 /** Runs on the server only, so no grammar or theme ever reaches the browser. */
 export async function highlight(source: string, language: HighlightLanguage): Promise<Element> {
   const highlighter = await getHighlighter();
-  const root = highlighter.codeToHast(source, {
-    lang: language,
-    themes: THEMES,
-    // Both themes are emitted as CSS variables. article.css picks one, so switching needs no JS.
-    defaultColor: false,
-  });
+  const root = highlighter.codeToHast(source, options(language));
   return root.children[0] as Element;
+}
+
+/** The same as HTML, for code that isn't in an article. The code is escaped. */
+export async function highlightToHtml(
+  source: string,
+  language: HighlightLanguage,
+): Promise<string> {
+  const highlighter = await getHighlighter();
+  return highlighter.codeToHtml(source, options(language));
 }

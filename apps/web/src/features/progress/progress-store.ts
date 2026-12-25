@@ -1,53 +1,13 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
-import {
-  EMPTY_PROGRESS,
-  parseProgress,
-  PROGRESS_STORAGE_KEY,
-  setComplete,
-  type Progress,
-  type ProgressKind,
-} from './progress';
 import type { CategorySlug } from '@backendmasters/shared';
+import { createBrowserStore } from '@/lib/browser-store';
+import { parseProgress, PROGRESS_STORAGE_KEY, setComplete, type ProgressKind } from './progress';
 
-const CHANGE_EVENT = 'bm-progress-change';
-
-let cachedRaw: string | null | undefined;
-let cachedProgress: Progress = EMPTY_PROGRESS;
-
-function readRaw(): string | null {
-  try {
-    return window.localStorage.getItem(PROGRESS_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-/** The same object until storage changes, as useSyncExternalStore requires. */
-function getSnapshot(): Progress {
-  const raw = readRaw();
-  if (raw !== cachedRaw) {
-    cachedRaw = raw;
-    cachedProgress = parseProgress(raw);
-  }
-  return cachedProgress;
-}
-
-function subscribe(onChange: () => void): () => void {
-  // "storage" covers other tabs; the custom event covers this one.
-  window.addEventListener('storage', onChange);
-  window.addEventListener(CHANGE_EVENT, onChange);
-  return () => {
-    window.removeEventListener('storage', onChange);
-    window.removeEventListener(CHANGE_EVENT, onChange);
-  };
-}
+const store = createBrowserStore(PROGRESS_STORAGE_KEY, parseProgress);
 
 /** Null on the server and during hydration, when the reader's progress isn't known yet. */
-export function useProgress(): Progress | null {
-  return useSyncExternalStore(subscribe, getSnapshot, () => null);
-}
+export const useProgress = store.useValue;
 
 export function markComplete(
   kind: ProgressKind,
@@ -55,11 +15,6 @@ export function markComplete(
   track: CategorySlug,
   complete: boolean,
 ): void {
-  const next = setComplete(getSnapshot(), kind, slug, track, complete);
-  try {
-    window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // Storage is full or blocked. Nothing else to do: the button simply won't stick.
-  }
-  window.dispatchEvent(new Event(CHANGE_EVENT));
+  // If storage is full or blocked, the button simply won't stick.
+  store.write(setComplete(store.read(), kind, slug, track, complete));
 }

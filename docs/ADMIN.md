@@ -58,7 +58,23 @@ If the editor warns that the site could not be refreshed, the change is saved, a
   - A published module with no published lessons is shown as "Coming soon", so you can publish the whole syllabus before it's written.
   - Deleting a module keeps its articles.
 - **Topic pages:** to list an article under a topic such as "Rate limiting", give it the tag with that name.
+- **What to know first, and what to remember:** two notes for the start and the end of an article. Leave out the first when there's nothing to know. Link terms to the glossary where they're explained.
+
+  ```markdown
+  > [!PREREQUISITES]
+  >
+  > - What a [message queue](/glossary#message-queue) is.
+
+  > [!TAKEAWAYS]
+  >
+  > - Delete a message only after the work has succeeded.
+  ```
+
+- **The homepage** shows featured articles first, then the three newest others. Up to four more appear under “Popular with readers”, by views in the last 90 days, once at least two qualify.
+- **Feedback** (`/admin/feedback`): how many readers said each article helped, how many said it didn't, and why. The reasons are a fixed list, and nothing says who answered. Start with the articles at the top.
 - **Interactive explainers in an article:** add a code block with the language `explainer` and one of these names on its own line: `load-balancer`, `caching`, `sharding`, `kafka`, `tracing`, `sliding-window`.
+- **Runnable code in an article:** use the language `js-run` or `ts-run` instead of `js` or `ts`. The block looks the same, with a **Run this code** button under it. Finish with a `console.log`, or there's nothing to see. It can't use imports, the network or the page, and stops after 5 seconds.
+- **An editor on a DSA problem** appears by itself. It needs a JavaScript or TypeScript solution, and examples written like `nums = [2, 7], target = 9`, with names that match the function's parameters.
 - **Quizzes in an article:** a code block with the language `quiz`. Put it before the part of the article that explains the answer, so readers guess first.
 
   ````markdown
@@ -81,6 +97,5 @@ If the editor warns that the site could not be refreshed, the change is saved, a
 - **Category descriptions** are edited here, but the category pages use their own text from `features/catalog/categories.ts`. Names appear on article cards and pages.
 - **DSA problems and questions publish immediately.** Only articles can be scheduled, and the preview button is only on the article editor. Check a problem or question with View live after publishing.
 - **No multi-factor sign-in yet.** Consider turning it on before launch, since this account can change everything on the site.
-- **Sign-in is limited** to 5 attempts per account and 10 per network address in 15 minutes. If you're locked out, wait 15 minutes. Restarting the API also clears the counts. Supabase has its own limit on top, shared by everyone because every attempt comes from the web server.
-- **Rate limits reset when the API restarts,** since they're counted in memory.
+- **Sign-in is limited** to 5 attempts per account and 10 per network address in 15 minutes. If you're locked out, wait 15 minutes. Supabase has its own limit on top, shared by everyone because every attempt comes from the web server.
 - **Reader progress stays in their browser.** Readers can mark articles, problems and questions complete, and see how far through each track they are. Nothing is sent to the server, so it doesn't follow them to another device, and you can't see it.

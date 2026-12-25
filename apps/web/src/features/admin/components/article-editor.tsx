@@ -25,7 +25,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  MAX_IMAGE_BYTES,
   type AdminArticle,
   type AdminCategory,
   type AdminTag,
@@ -40,8 +39,8 @@ import {
   publishArticle,
   saveArticle,
   unpublishArticle,
-  uploadImage,
 } from '../actions';
+import { uploadImageFile } from '../image-upload';
 import { articleSchema, toFieldErrors, type FieldErrors } from '../schemas';
 import {
   missingSections,
@@ -281,16 +280,10 @@ export function ArticleEditor({
   }
 
   async function upload(file: File): Promise<string | null> {
-    if (file.size > MAX_IMAGE_BYTES) {
-      setMessage({ tone: 'error', text: 'Images can be up to 5 MB.' });
-      return null;
-    }
     setUploading(true);
     try {
-      const form = new FormData();
-      form.set('file', file);
-      const result = await uploadImage(form);
-      if (result.ok) return result.data.url;
+      const result = await uploadImageFile(file);
+      if (result.ok) return result.url;
       setMessage({ tone: 'error', text: result.error });
       return null;
     } catch {

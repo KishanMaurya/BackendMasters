@@ -1,10 +1,17 @@
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
+import type { ArticleSummary } from '@backendmasters/shared';
 import { SectionHeading } from '@/components/catalog/section-heading';
 import { ArticleGrid } from '@/features/articles/components/article-grid';
 import { ArticlesUnavailable } from '@/features/articles/components/articles-unavailable';
-import { getFeaturedArticles, getLatestArticles } from '@/features/articles/queries';
+import {
+  getFeaturedArticles,
+  getLatestArticles,
+  getPopularArticles,
+} from '@/features/articles/queries';
 import { getCategory } from '@/features/catalog/categories';
+import { cn } from '@/lib/utils';
+import { arrangeArticles } from './arrange-articles';
 
 const COMING_UP = [
   { topic: 'Load balancing', category: 'hld' },
@@ -15,10 +22,39 @@ const COMING_UP = [
   { topic: 'Distributed tracing', category: 'observability' },
 ] as const;
 
-export async function ArticlesSection() {
-  const [featured, latest] = await Promise.all([getFeaturedArticles(), getLatestArticles()]);
+/** Titles only, so it reads as a list next to the cards. */
+function PopularList({ articles }: { articles: readonly ArticleSummary[] }) {
+  return (
+    <div>
+      <h3 className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
+        Popular with readers
+      </h3>
+      <ul className="mt-2 divide-y">
+        {articles.map(({ id, slug, title, categoryName, readingTimeMinutes }) => (
+          <li key={id}>
+            <Link href={`/articles/${slug}`} className="group/row block py-4">
+              <span className="block leading-snug font-medium group-hover/row:text-primary">
+                {title}
+              </span>
+              <span className="mt-1.5 block font-mono text-xs text-muted-foreground">
+                {categoryName} · {readingTimeMinutes} min read
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
-  if (featured === null || latest === null) {
+export async function ArticlesSection() {
+  const [allFeatured, latest, mostRead] = await Promise.all([
+    getFeaturedArticles(),
+    getLatestArticles(),
+    getPopularArticles(),
+  ]);
+
+  if (allFeatured === null || latest === null) {
     return (
       <div className="border-y bg-card/50">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
@@ -28,20 +64,24 @@ export async function ArticlesSection() {
     );
   }
 
-  if (featured.length === 0 && latest.length === 0) return <NoArticlesYet />;
+  if (allFeatured.length === 0 && latest.length === 0) return <NoArticlesYet />;
 
-  // An article shouldn't appear twice on one page.
-  const featuredIds = new Set(featured.map((article) => article.id));
-  const recent = latest.filter((article) => !featuredIds.has(article.id));
+  const { featured, popular, recent } = arrangeArticles({
+    featured: allFeatured,
+    popular: mostRead,
+    recent: latest,
+  });
+  const both = featured.length > 0 && popular.length > 0;
 
   return (
     <>
-      {featured.length > 0 && (
+      {(featured.length > 0 || popular.length > 0) && (
         <section aria-labelledby="featured" className="border-t px-4 py-16 sm:px-6 sm:py-24">
           <div className="mx-auto max-w-7xl">
-            <SectionHeading id="featured" eyebrow="Featured" title="Start with these." />
-            <div className="mt-10">
-              <ArticleGrid articles={featured} />
+            <SectionHeading id="featured" eyebrow="Tutorials" title="Start with these." />
+            <div className={cn('mt-10', both && 'grid gap-12 lg:grid-cols-[2fr_1fr] lg:gap-10')}>
+              {featured.length > 0 && <ArticleGrid articles={featured} columns={both ? 2 : 3} />}
+              {popular.length > 0 && <PopularList articles={popular} />}
             </div>
           </div>
         </section>

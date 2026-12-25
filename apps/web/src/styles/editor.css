@@ -1,0 +1,112 @@
+/* The code editor. Colours match the highlighted code in articles, which meets AA on cards. */
+/* Fills its column, which can be as tall as the output beside it. */
+.bm-editor {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.bm-editor .cm-editor {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: var(--foreground);
+  /* iOS zooms in on anything smaller when it's focused. */
+  font-size: 1rem;
+}
+@media (min-width: 40rem) {
+  .bm-editor .cm-editor {
+    font-size: 0.875rem;
+  }
+}
+.bm-editor .cm-editor.cm-focused {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.bm-editor .cm-scroller {
+  min-height: 16rem;
+  max-height: 32rem;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  line-height: 1.65;
+}
+.bm-editor .cm-content {
+  padding: 0.75rem 0;
+  caret-color: var(--primary);
+}
+.bm-editor .cm-gutters {
+  border: 0;
+  background: var(--card);
+  color: var(--muted-foreground);
+}
+.bm-editor .cm-activeLine,
+.bm-editor .cm-activeLineGutter {
+  background: transparent;
+}
+.bm-editor .cm-focused .cm-activeLine {
+  background: color-mix(in oklch, var(--muted) 45%, transparent);
+}
+.bm-editor .cm-editor .cm-cursor {
+  border-left: 2px solid var(--primary);
+}
+.bm-editor .cm-editor .cm-selectionBackground,
+.bm-editor .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
+  background: color-mix(in oklch, var(--primary) 28%, transparent);
+}
+.bm-editor .cm-editor.cm-focused .cm-matchingBracket {
+  background: color-mix(in oklch, var(--primary) 25%, transparent);
+}
+.bm-editor .bm-editor-error {
+  background: color-mix(in oklch, var(--destructive) 14%, transparent) !important;
+}
+
+/* Inside an article, the output's lists aren't the article's own. */
+.bm-article .bm-workbench :is(ol, ul) {
+  margin: 0;
+  padding-inline: 0;
+  list-style: none;
+}
+.bm-article .bm-workbench li + li {
+  margin-top: 0;
+}
+
+.bm-editor {
+  --code-comment: #59636e;
+  --code-function: #8250df;
+  --code-keyword: #cf222e;
+  --code-string: #0a3069;
+  --code-type: #953800;
+  --code-value: #0550ae;
+}
+.dark .bm-editor {
+  --code-comment: #8b949e;
+  --code-function: #d2a8ff;
+  --code-keyword: #ff7b72;
+  --code-string: #a5d6ff;
+  --code-type: #ffa657;
+  --code-value: #79c0ff;
+}
+.bm-editor .tok-comment {
+  color: var(--code-comment);
+}
+.bm-editor .tok-keyword,
+.bm-editor .tok-operator {
+  color: var(--code-keyword);
+}
+.bm-editor .tok-string,
+.bm-editor .tok-string2 {
+  color: var(--code-string);
+}
+.bm-editor .tok-number,
+.bm-editor .tok-bool,
+.bm-editor .tok-atom,
+.bm-editor .tok-literal {
+  color: var(--code-value);
+}
+.bm-editor .tok-typeName,
+.bm-editor .tok-className {
+  color: var(--code-type);
+}
+.bm-editor .tok-variableName.tok-definition {
+  color: var(--code-function);
+}

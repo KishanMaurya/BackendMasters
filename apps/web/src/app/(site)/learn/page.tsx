@@ -11,12 +11,14 @@ import {
 import { getTrackCounts } from '@/features/articles/queries';
 import { CATEGORIES, getCategory } from '@/features/catalog/categories';
 import { LEARNING_PATHS, type LearningPath } from '@/features/catalog/paths';
+import { RoadmapCard } from '@/features/roadmaps/components/roadmap-card';
+import { ROADMAPS } from '@/features/roadmaps/roadmaps';
 import { pageMetadata } from '@/features/seo/metadata';
 
 export const metadata = pageMetadata({
   title: 'Learning Paths',
   description:
-    'Structured routes through DSA, design, cloud and observability, for interviews, production ownership and infrastructure.',
+    'Six career roadmaps, from backend engineer to DevOps and DSA interviews, with prerequisites, milestones and steps to tick off, plus shorter routes by goal.',
   path: '/learn',
 });
 
@@ -93,15 +95,32 @@ export default async function LearnPage() {
       <PageHeader
         crumbs={[{ label: 'Learn' }]}
         title="Learning paths"
-        lede="Three routes through the material, depending on what you're working towards. Follow one in order, or jump to any station."
+        lede="Six roadmaps with milestones to tick off, and three shorter routes by goal. Follow one in order, or jump in anywhere."
         illustration={<DistributedSystemsIllustration live title="A cluster of connected nodes" />}
       />
 
-      <section aria-labelledby="paths" className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6">
-        <h2 id="paths" className="sr-only">
-          Paths
-        </h2>
-        <ul className="space-y-4">
+      <section aria-labelledby="roadmaps" className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6">
+        <SectionHeading
+          id="roadmaps"
+          eyebrow="Roadmaps"
+          title="Pick where you're heading."
+          description="Each one lists what to know first, then what you should be able to do at every step."
+        />
+        <ul className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {ROADMAPS.map((roadmap) => (
+            <li key={roadmap.slug}>
+              <RoadmapCard roadmap={roadmap} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section
+        aria-labelledby="paths"
+        className="mx-auto w-full max-w-7xl border-t px-4 py-14 sm:px-6"
+      >
+        <SectionHeading id="paths" eyebrow="Shorter routes" title="Or go track by track." />
+        <ul className="mt-8 space-y-4">
           {LEARNING_PATHS.map((path) => (
             <Route key={path.id} path={path} />
           ))}

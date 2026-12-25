@@ -12,10 +12,11 @@ import type {
   ArticleInput,
   CategoryInput,
   ContentChange,
+  ImageUploadTicket,
   TagInput,
   UploadedImage,
 } from '@backendmasters/shared';
-import { MAX_IMAGE_BYTES } from '@backendmasters/shared';
+import { IMAGE_CONTENT_TYPES } from '@backendmasters/shared';
 import { renderMarkdown } from '@/features/markdown/render-markdown';
 import { accountKey, checkRateLimit, clientAddress } from '@/features/rate-limit/rate-limit';
 import { ApiError } from '@/lib/api/client';
@@ -36,7 +37,6 @@ import {
  * Server Actions are public endpoints, so nothing here relies on the page having checked access.
  * Each one validates its input and goes through the API, which checks the caller on every call.
  */
-const UPLOAD_TIMEOUT_MS = 30_000;
 const MAX_PREVIEW_LENGTH = 200_000;
 
 function failure(error: unknown): { ok: false; error: string } {
@@ -188,19 +188,35 @@ export async function deleteArticle(id: string): Promise<ActionResult> {
   redirect('/admin/articles');
 }
 
-export async function uploadImage(form: FormData): Promise<ActionResult<UploadedImage>> {
-  const file = form.get('file');
-  if (!(file instanceof File) || file.size === 0) return { ok: false, error: 'Choose an image' };
-  if (file.size > MAX_IMAGE_BYTES) return { ok: false, error: 'Images can be up to 5 MB' };
-
-  const body = new FormData();
-  body.set('file', file);
+/**
+ * Step one of an image upload: a one-time link the browser sends the file to, straight to
+ * storage. Images never pass through this server, whose requests are capped at a few MB.
+ */
+export async function startImageUpload(
+  contentType: string,
+): Promise<ActionResult<ImageUploadTicket>> {
+  if (!(IMAGE_CONTENT_TYPES as readonly string[]).includes(contentType)) {
+    return { ok: false, error: 'Only PNG, JPEG and WebP images are accepted' };
+  }
   try {
-    const { data } = await adminFetch<UploadedImage>('/admin/media/images', {
-      method: 'POST',
-      body,
-      signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
-    });
+    const { data } = await adminFetch<ImageUploadTicket>(
+      '/admin/media/uploads',
+      jsonBody('POST', { contentType }),
+    );
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Step two: the API checks what arrived and returns its address. */
+export async function finishImageUpload(path: string): Promise<ActionResult<UploadedImage>> {
+  if (typeof path !== 'string' || path.length > 100) return { ok: false, error: 'Unknown upload' };
+  try {
+    const { data } = await adminFetch<UploadedImage>(
+      '/admin/media/uploads/complete',
+      jsonBody('POST', { path }),
+    );
     return { ok: true, data };
   } catch (error) {
     return failure(error);
