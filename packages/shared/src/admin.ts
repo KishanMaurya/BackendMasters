@@ -6,11 +6,12 @@ import type {
   DsaSolutions,
   DsaTopic,
   ExperienceLevel,
+  FeedbackReason,
   QuestionSource,
 } from './content.js';
 
-/** Reserved because GET /articles/slugs would shadow an article with this slug. */
-export const RESERVED_ARTICLE_SLUGS: readonly string[] = ['slugs'];
+/** Reserved because routes such as GET /articles/slugs would shadow an article with that slug. */
+export const RESERVED_ARTICLE_SLUGS: readonly string[] = ['slugs', 'popular'];
 export const RESERVED_DSA_SLUGS: readonly string[] = ['slugs', 'topics'];
 export const RESERVED_QUESTION_SLUGS: readonly string[] = ['slugs', 'facets', 'random'];
 
@@ -112,8 +113,31 @@ export interface DashboardStats {
   recent: AdminArticleListItem[];
 }
 
+/** What readers said about one article. */
+export interface ArticleFeedbackSummary {
+  articleId: string;
+  slug: string;
+  title: string;
+  helpful: number;
+  notHelpful: number;
+  reasons: Record<FeedbackReason, number>;
+}
+
 export interface UploadedImage {
   url: string;
+}
+
+/** Images are checked by their first bytes, and must match the type they were uploaded as. */
+export const IMAGE_CONTENT_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+export type ImageContentType = (typeof IMAGE_CONTENT_TYPES)[number];
+
+/**
+ * A one-time link the browser uploads an image to, straight to storage. Images never pass
+ * through the website's or the API's servers, which on Vercel and Lambda accept only a few MB.
+ */
+export interface ImageUploadTicket {
+  path: string;
+  uploadUrl: string;
 }
 
 export type ContentStatus = 'draft' | 'published';

@@ -17,8 +17,8 @@ export interface LimitOutcome {
 const MAX_KEYS = 50_000;
 
 /**
- * Counts hits per key in fixed windows, in memory. That's exact while the API runs as one
- * instance, which is how it's deployed. Running several would need a shared store such as Redis.
+ * Counts hits per key in fixed windows, in memory. That's exact only while the API runs as one
+ * instance, so it's used only when Supabase isn't configured. See rate-limit.store.ts.
  */
 export class FixedWindowLimiter {
   private readonly windows = new Map<string, Window>();

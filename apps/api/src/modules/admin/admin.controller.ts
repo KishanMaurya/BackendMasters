@@ -9,29 +9,25 @@ import {
   Post,
   Put,
   Query,
-  UploadedFile,
   UseGuards,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
-  ApiBody,
-  ApiConsumes,
   ApiForbiddenResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
-  MAX_IMAGE_BYTES,
   type AdminArticle,
   type AdminArticleListItem,
   type AdminCategory,
   type AdminIdentity,
   type AdminTag,
+  type ArticleFeedbackSummary,
   type ContentChange,
   type DashboardStats,
+  type ImageUploadTicket,
   type UploadedImage,
 } from '@backendmasters/shared';
 import { AdminGuard, type AdminContext } from '../../common/auth/admin.guard.js';
@@ -47,7 +43,9 @@ import {
   AdminIdentityDto,
   AdminTagDto,
   ArticleChangeDto,
+  ArticleFeedbackSummaryDto,
   DashboardStatsDto,
+  ImageUploadTicketDto,
   UploadedImageDto,
 } from './dto/admin-responses.dto.js';
 import {
@@ -57,7 +55,9 @@ import {
   ListAdminArticlesQuery,
   PublishArticleDto,
 } from './dto/article-input.dto.js';
+import { ImageUploadCompleteDto, ImageUploadRequestDto } from './dto/media.dto.js';
 import { CategoryInputDto, TagInputDto } from './dto/taxonomy-input.dto.js';
+import { FeedbackRepository } from './feedback.repository.js';
 import { MediaService } from './media.service.js';
 import { TaxonomyService } from './taxonomy.service.js';
 
@@ -73,6 +73,7 @@ export class AdminController {
     private readonly taxonomy: TaxonomyService,
     private readonly media: MediaService,
     private readonly dashboard: DashboardRepository,
+    private readonly feedback: FeedbackRepository,
   ) {}
 
   @Get('me')
@@ -87,6 +88,13 @@ export class AdminController {
   @ApiOkEnvelope(DashboardStatsDto)
   stats(@CurrentAdmin() admin: AdminContext): Promise<DashboardStats> {
     return this.dashboard.getStats(admin);
+  }
+
+  @Get('feedback')
+  @ApiOperation({ summary: 'What readers said about each article' })
+  @ApiOkEnvelope(ArticleFeedbackSummaryDto, { isArray: true })
+  listFeedback(@CurrentAdmin() admin: AdminContext): Promise<ArticleFeedbackSummary[]> {
+    return this.feedback.summarize(admin);
   }
 
   @Get('articles')
@@ -210,22 +218,25 @@ export class AdminController {
     return this.taxonomy.deleteTag(admin, id);
   }
 
-  @Post('media/images')
-  @ApiOperation({ summary: 'Upload a PNG, JPEG or WebP image, up to 5 MB' })
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['file'],
-      properties: { file: { type: 'string', format: 'binary' } },
-    },
+  @Post('media/uploads')
+  @ApiOperation({
+    summary: 'Start an image upload: a one-time link to PUT a PNG, JPEG or WebP to, up to 5 MB',
   })
-  @ApiOkEnvelope(UploadedImageDto)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_BYTES, files: 1 } }))
-  uploadImage(
+  @ApiOkEnvelope(ImageUploadTicketDto)
+  startImageUpload(
     @CurrentAdmin() admin: AdminContext,
-    @UploadedFile() file: { buffer: Buffer } | undefined,
+    @Body() { contentType }: ImageUploadRequestDto,
+  ): Promise<ImageUploadTicket> {
+    return this.media.startUpload(admin, contentType);
+  }
+
+  @Post('media/uploads/complete')
+  @ApiOperation({ summary: 'Check an uploaded image and get its address' })
+  @ApiOkEnvelope(UploadedImageDto)
+  finishImageUpload(
+    @CurrentAdmin() admin: AdminContext,
+    @Body() { path }: ImageUploadCompleteDto,
   ): Promise<UploadedImage> {
-    return this.media.uploadImage(admin, file?.buffer);
+    return this.media.finishUpload(admin, path);
   }
 }

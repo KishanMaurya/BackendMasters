@@ -8,6 +8,7 @@ import {
   IsIn,
   IsInt,
   IsISO8601,
+  IsNotIn,
   IsOptional,
   IsString,
   IsUUID,
@@ -16,7 +17,6 @@ import {
   MaxLength,
   Min,
   MinLength,
-  NotEquals,
 } from 'class-validator';
 import {
   ARTICLE_STATES,
@@ -37,7 +37,7 @@ export class ArticleInputDto implements ArticleInput {
   @ApiProperty({ example: 'cache-stampede-explained' })
   @Matches(SLUG_PATTERN, { message: 'slug must use lowercase letters, numbers and hyphens' })
   @MaxLength(120)
-  @NotEquals(RESERVED_ARTICLE_SLUGS[0], { message: 'That slug is reserved' })
+  @IsNotIn(RESERVED_ARTICLE_SLUGS, { message: 'That slug is reserved' })
   slug: string;
 
   @ApiProperty({ example: 'What Is a Cache Stampede?' })

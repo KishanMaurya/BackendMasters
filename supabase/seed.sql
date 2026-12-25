@@ -56,7 +56,7 @@ values
     'sliding-window-pattern',
     'The Sliding Window Pattern',
     'Turn nested loops over a range into a single pass.',
-    E'## The idea\n\nInstead of recomputing every subarray, keep a window and update it as its edges move.\n\n```typescript\nfunction maxSum(nums: number[], k: number): number {\n  let sum = 0;\n  for (let i = 0; i < k; i++) sum += nums[i];\n  let best = sum;\n  for (let i = k; i < nums.length; i++) {\n    sum += nums[i] - nums[i - k];\n    best = Math.max(best, sum);\n  }\n  return best;\n}\n```\n\nThis runs in O(n) time and O(1) space.\n\n## A longer example\n\nThe variable-size version keeps growing the window until it breaks a rule, then shrinks it:\n\n```java\nimport java.util.HashMap;\nimport java.util.Map;\n\npublic final class LongestSubstring {\n\n    private LongestSubstring() {}\n\n    public static int withoutRepeats(String text) {\n        Map<Character, Integer> lastSeen = new HashMap<>();\n        int best = 0;\n        int start = 0;\n\n        for (int end = 0; end < text.length(); end++) {\n            char current = text.charAt(end);\n            Integer previous = lastSeen.get(current);\n\n            if (previous != null && previous >= start) {\n                start = previous + 1;\n            }\n\n            lastSeen.put(current, end);\n            best = Math.max(best, end - start + 1);\n        }\n\n        return best;\n    }\n}\n```\n\nThe same logic in Python:\n\n```python\ndef longest_without_repeats(text: str) -> int:\n    last_seen = {}\n    best = start = 0\n    for end, char in enumerate(text):\n        if last_seen.get(char, -1) >= start:\n            start = last_seen[char] + 1\n        last_seen[char] = end\n        best = max(best, end - start + 1)\n    return best\n```\n\nSliding windows also appear in SQL:\n\n```sql\nselect day, avg(amount) over (order by day rows 6 preceding) as weekly_average\nfrom sales;\n```\n\nRun the tests with:\n\n```bash\njavac LongestSubstring.java && java LongestSubstringTest\n```\n',
+    E'## The idea\n\nInstead of recomputing every subarray, keep a window and update it as its edges move.\n\n```ts-run\nfunction maxSum(nums: number[], k: number): number {\n  let sum = 0;\n  for (let i = 0; i < k; i++) sum += nums[i];\n  let best = sum;\n  for (let i = k; i < nums.length; i++) {\n    sum += nums[i] - nums[i - k];\n    best = Math.max(best, sum);\n  }\n  return best;\n}\n\nconsole.log(maxSum([2, 1, 5, 1, 3, 2], 3));\n```\n\nThis runs in O(n) time and O(1) space.\n\n## A longer example\n\nThe variable-size version keeps growing the window until it breaks a rule, then shrinks it:\n\n```java\nimport java.util.HashMap;\nimport java.util.Map;\n\npublic final class LongestSubstring {\n\n    private LongestSubstring() {}\n\n    public static int withoutRepeats(String text) {\n        Map<Character, Integer> lastSeen = new HashMap<>();\n        int best = 0;\n        int start = 0;\n\n        for (int end = 0; end < text.length(); end++) {\n            char current = text.charAt(end);\n            Integer previous = lastSeen.get(current);\n\n            if (previous != null && previous >= start) {\n                start = previous + 1;\n            }\n\n            lastSeen.put(current, end);\n            best = Math.max(best, end - start + 1);\n        }\n\n        return best;\n    }\n}\n```\n\nThe same logic in Python:\n\n```python\ndef longest_without_repeats(text: str) -> int:\n    last_seen = {}\n    best = start = 0\n    for end, char in enumerate(text):\n        if last_seen.get(char, -1) >= start:\n            start = last_seen[char] + 1\n        last_seen[char] = end\n        best = max(best, end - start + 1)\n    return best\n```\n\nSliding windows also appear in SQL:\n\n```sql\nselect day, avg(amount) over (order by day rows 6 preceding) as weekly_average\nfrom sales;\n```\n\nRun the tests with:\n\n```bash\njavac LongestSubstring.java && java LongestSubstringTest\n```\n',
     (select id from public.categories where slug = 'dsa'),
     4, 'easy', 'published', false, now() - interval '1 day'
   ),
@@ -321,7 +321,12 @@ insert into public.articles
   (slug, title, description, content, category_id, author_id, reading_time_minutes, difficulty, status, published_at)
 values (
   $bm$rate-limiter-system-design$bm$, $bm$Design a Rate Limiter$bm$, $bm$Requirements through trade-offs for a distributed rate limiter, using a token bucket in Redis.$bm$,
-  $bm$## Problem statement
+  $bm$> [!PREREQUISITES]
+>
+> - What [throttling](/glossary#throttling) is for.
+> - Why two servers updating one counter is a [race condition](/glossary#race-condition).
+
+## Problem statement
 
 An API needs to stop any one client from using more than its share. Requests over the limit should be rejected quickly, without slowing down everyone else.
 
@@ -390,6 +395,12 @@ Shard Redis by client key, so each client always maps to one shard. Most checks 
 | Token bucket over fixed window | No burst at window edges | Slightly more state |
 | Central Redis over per-server counters | Accurate limits | A network call per request |
 | Fail open over fail closed | Stays available | Limits lapse during an outage |
+
+> [!TAKEAWAYS]
+>
+> - A token bucket allows short bursts and still holds the average.
+> - Limits shared by several servers need one atomic step in a shared store.
+> - Decide what happens when the limiter fails. For most APIs, let requests through.
 $bm$,
   (select id from public.categories where slug = 'system-design'),
   '10000000-0000-0000-0000-00000000000a', 7, 'medium', 'published', now() - interval '5 days'
@@ -455,6 +466,12 @@ A new method is now a new class. `Checkout` and its tests don't change.
 ## When not to use it
 
 With two behaviours that will never grow, an `if` is easier to read. Reach for this pattern when variations keep arriving or need testing on their own.
+
+> [!TAKEAWAYS]
+>
+> - Put what varies behind one interface, so a new case is a new class and not another branch.
+> - The caller shouldn’t know which strategy it has been given.
+> - For two cases that won’t grow, an `if` is better.
 $bm$,
   (select id from public.categories where slug = 'lld'),
   '10000000-0000-0000-0000-00000000000a', 4, 'easy', 'published', now() - interval '6 days'
@@ -465,7 +482,12 @@ insert into public.articles
   (slug, title, description, content, category_id, author_id, reading_time_minutes, difficulty, status, published_at)
 values (
   $bm$sqs-dead-letter-queues$bm$, $bm$Reliable Processing with SQS and Dead-Letter Queues$bm$, $bm$How visibility timeouts and dead-letter queues keep one bad message from blocking the rest.$bm$,
-  $bm$## What it is and when to use it
+  $bm$> [!PREREQUISITES]
+>
+> - What a [message queue](/glossary#message-queue) is.
+> - What [idempotent](/glossary#idempotency) means.
+
+## What it is and when to use it
 
 Amazon SQS is a managed queue. Use it when a producer shouldn't wait for slow work, or when traffic spikes need smoothing out.
 
@@ -517,6 +539,12 @@ resource "aws_sqs_queue" "orders" {
 - **Timeout shorter than the work:** the same message runs twice at once.
 - **No dead-letter queue:** a message that always fails keeps retrying until it expires.
 - **No alarm on the dead-letter queue:** failures pile up unnoticed.
+
+> [!TAKEAWAYS]
+>
+> - Delete a message only after the work has succeeded, and expect some to arrive twice.
+> - Set the visibility timeout longer than the slowest job.
+> - A dead-letter queue is only useful with an alarm on it.
 $bm$,
   (select id from public.categories where slug = 'aws'),
   '10000000-0000-0000-0000-00000000000a', 5, 'medium', 'published', now() - interval '7 days'
@@ -568,6 +596,12 @@ Alert on how fast the budget is burning, not on every error. A burn rate of 14.4
 - Aiming for 100%, which leaves no room to change anything.
 - Choosing SLIs that are easy to measure instead of ones users notice.
 - Setting an SLA equal to the SLO, which leaves no margin.
+
+> [!TAKEAWAYS]
+>
+> - The SLI is what you measure, the SLO is your target, and the SLA is what you owe if you miss it.
+> - Keep the SLO stricter than the SLA, so you find out before your customers claim.
+> - Alert on how fast the budget is burning, not on each error.
 $bm$,
   (select id from public.categories where slug = 'observability'),
   '10000000-0000-0000-0000-00000000000a', 5, 'easy', 'published', now() - interval '8 days'
@@ -578,7 +612,12 @@ insert into public.articles
   (slug, title, description, content, category_id, author_id, reading_time_minutes, difficulty, status, published_at)
 values (
   $bm$idempotency-keys-for-safe-retries$bm$, $bm$Idempotency Keys for Safe Retries$bm$, $bm$Make a payment API safe to retry, so a timeout never charges a customer twice.$bm$,
-  $bm$## The problem
+  $bm$> [!PREREQUISITES]
+>
+> - Why clients [retry](/glossary#retry) failed requests.
+> - What a [transaction](/glossary#transaction) and a unique constraint guarantee.
+
+## The problem
 
 A client sends a payment and the connection drops before the response arrives. It can't tell whether the charge happened. Retrying might charge twice, and not retrying might lose the order.
 
@@ -627,6 +666,12 @@ Send the same request twice in parallel, and assert that one charge happened and
 - Expire keys after a set period, such as 24 hours.
 - Scope keys per customer, so one customer's key can't read another's response.
 - Return the original status code on a replay.
+
+> [!TAKEAWAYS]
+>
+> - The client makes the key, and every attempt at the same operation reuses it.
+> - Let a unique constraint pick the winner. Checking first and inserting after leaves a race.
+> - The same key with a different body is a bug to reject, not a result to replay.
 $bm$,
   (select id from public.categories where slug = 'backend-engineering'),
   '10000000-0000-0000-0000-00000000000a', 5, 'medium', 'published', now() - interval '9 days'
@@ -643,6 +688,14 @@ update public.articles set content = content || E'\n\n## See it working\n\n```ex
 where slug = 'how-load-balancers-distribute-traffic';
 update public.articles set content = content || E'\n\n## See it working\n\n```explainer\ncaching\n```\n'
 where slug = 'cache-stampede-explained';
+
+-- What to know before these articles, and what to remember after them.
+update public.articles set content = E'> [!PREREQUISITES]\n>\n> - The difference between [scaling out](/glossary#horizontal-scaling) and [scaling up](/glossary#vertical-scaling).\n\n' || rtrim(content, E'\n') || E'\n\n> [!TAKEAWAYS]\n>\n> - Round robin suits similar requests, and least connections suits ones of very different lengths.\n> - Run balancers in pairs, or the balancer becomes the thing that takes you down.\n> - Keep health checks about the server itself, not everything it depends on.\n'
+where slug = 'how-load-balancers-distribute-traffic';
+update public.articles set content = E'> [!PREREQUISITES]\n>\n> - What a [cache](/glossary#caching) is, and why its entries expire.\n\n' || rtrim(content, E'\n') || E'\n\n> [!TAKEAWAYS]\n>\n> - A stampede needs a popular key and an expiry, so your busiest pages are the ones at risk.\n> - Let one request rebuild the value while the others wait for it.\n> - Add jitter to expiry times, so keys saved together don’t expire together.\n'
+where slug = 'cache-stampede-explained';
+update public.articles set content = rtrim(content, E'\n') || E'\n\n> [!TAKEAWAYS]\n>\n> - Update the window as it moves, rather than adding everything up again.\n> - Use a fixed window when the size is given, and a growing and shrinking one when a rule decides the size.\n> - Each item enters and leaves once, so it’s O(n) even with a loop inside a loop.\n'
+where slug = 'sliding-window-pattern';
 
 
 -- The curriculum: numbered modules of articles. 7 and 8 have no lessons yet, so they show as

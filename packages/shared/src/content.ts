@@ -63,6 +63,23 @@ export interface ArticleDetail extends ArticleSummary {
   updatedAt: string;
 }
 
+/** Why an article didn't help, with the words readers choose from. The database has the same list. */
+export const FEEDBACK_REASONS = ['unclear', 'incomplete', 'incorrect', 'level', 'other'] as const;
+export type FeedbackReason = (typeof FEEDBACK_REASONS)[number];
+export const FEEDBACK_REASON_LABELS: Record<FeedbackReason, string> = {
+  unclear: 'Hard to follow',
+  incomplete: 'Something’s missing',
+  incorrect: 'Something’s wrong',
+  level: 'Too basic or too advanced',
+  other: 'Something else',
+};
+
+export interface ArticleFeedbackInput {
+  helpful: boolean;
+  /** Only when it wasn't helpful. */
+  reason?: FeedbackReason;
+}
+
 export interface CategorySummary {
   slug: CategorySlug;
   name: string;

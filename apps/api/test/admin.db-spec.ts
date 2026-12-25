@@ -7,7 +7,13 @@ import { Test } from '@nestjs/testing';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import type { AdminArticle, AdminTag, DashboardStats } from '@backendmasters/shared';
+import type {
+  AdminArticle,
+  AdminTag,
+  ArticleFeedbackSummary,
+  ArticleSummary,
+  DashboardStats,
+} from '@backendmasters/shared';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { RevalidationService } from '../src/modules/admin/revalidation.service.js';
@@ -302,6 +308,28 @@ describe('Admin API (local Supabase)', () => {
       expect((await views()).total).toBe(before.total);
     });
 
+    it('lists published articles, most read lately first, without the numbers', async () => {
+      const slug = 'idempotency-keys-for-safe-retries';
+      await view(slug).expect(204);
+      const { data: ranked } = await createClient(
+        process.env.SUPABASE_URL ?? '',
+        process.env.SUPABASE_SECRET_KEY ?? '',
+        { auth: { persistSession: false } },
+      )
+        .from('popular_articles')
+        .select('article_id')
+        .order('views', { ascending: false })
+        .order('last_viewed_at', { ascending: false });
+
+      const { body } = await server().get('/api/v1/articles/popular').expect(200);
+      const popular = body.data as ArticleSummary[];
+      expect(popular.map((article) => article.slug)).toContain(slug);
+      expect(popular.map((article) => article.id)).toEqual(
+        (ranked ?? []).map((row: { article_id: string }) => row.article_id).slice(0, 10),
+      );
+      expect(popular[0]).not.toHaveProperty('views');
+    });
+
     it("doesn't let readers write views directly", async () => {
       const { error } = await anonClient()
         .from('article_views')
@@ -310,20 +338,90 @@ describe('Admin API (local Supabase)', () => {
     });
   });
 
+  describe('article feedback', () => {
+    const FEEDBACK_SLUG = 'cache-stampede-explained';
+    const summary = async () => {
+      const { body } = await asAdmin('get', '/admin/feedback').expect(200);
+      const row = (body.data as ArticleFeedbackSummary[]).find(
+        ({ slug }) => slug === FEEDBACK_SLUG,
+      );
+      return row ?? { helpful: 0, notHelpful: 0, reasons: { unclear: 0 } };
+    };
+    const send = (slug: string, body: object) =>
+      server().post(`/api/v1/articles/${slug}/feedback`).send(body);
+
+    it('counts answers and their reasons for admins', async () => {
+      const before = await summary();
+      await send(FEEDBACK_SLUG, { helpful: true }).expect(204);
+      await send(FEEDBACK_SLUG, { helpful: false, reason: 'unclear' }).expect(204);
+      const after = await summary();
+      expect(after.helpful).toBe(before.helpful + 1);
+      expect(after.notHelpful).toBe(before.notHelpful + 1);
+      expect(after.reasons.unclear).toBe(before.reasons.unclear + 1);
+    });
+
+    it('refuses drafts, made-up reasons, free text and missing answers', async () => {
+      await send('draft-sre-golden-signals', { helpful: true }).expect(404);
+      await send(FEEDBACK_SLUG, { helpful: false, reason: 'my own words' }).expect(400);
+      await send(FEEDBACK_SLUG, { helpful: true, comment: 'hello' }).expect(400);
+      await send(FEEDBACK_SLUG, {}).expect(400);
+    });
+  });
+
   describe('images', () => {
-    it('stores a real image that anyone can then fetch', async () => {
-      const { body } = await asAdmin('post', '/admin/media/images')
-        .attach('file', PNG, 'anything.txt')
+    /** As the admin's browser does: get a link, send the file straight to storage, then finish. */
+    async function uploadImage(file: Uint8Array, contentType: string, sentAs = contentType) {
+      const { body: ticket } = await asAdmin('post', '/admin/media/uploads')
+        .send({ contentType })
         .expect(201);
+      const put = await fetch(ticket.data.uploadUrl as string, {
+        method: 'PUT',
+        body: file,
+        headers: {
+          'content-type': sentAs,
+          'cache-control': 'max-age=31536000',
+          'x-upsert': 'false',
+        },
+      });
+      return {
+        put,
+        finish: () =>
+          asAdmin('post', '/admin/media/uploads/complete').send({ path: ticket.data.path }),
+      };
+    }
+
+    it('stores a real image, sent straight to storage, that anyone can then fetch', async () => {
+      const { put, finish } = await uploadImage(PNG, 'image/png');
+      expect(put.status).toBe(200);
+      const { body } = await finish().expect(201);
 
       expect(body.data.url).toMatch(/\/article-covers\/\d{4}\/[0-9a-f-]{36}\.png$/);
       const response = await fetch(body.data.url as string);
       expect(response.status).toBe(200);
       expect(response.headers.get('content-type')).toBe('image/png');
+      expect(response.headers.get('cache-control')).toContain('max-age=31536000');
+    });
+
+    it('deletes a disguised file once it has arrived', async () => {
+      const { put, finish } = await uploadImage(
+        new TextEncoder().encode('<svg onload="alert(1)"/>'),
+        'image/png',
+      );
+      expect(put.status).toBe(200);
+      const { body } = await finish().expect(400);
+      expect(body.error.message).toMatch(/PNG, JPEG and WebP/);
+      // Gone from storage, so finishing again finds nothing.
+      await finish().expect(400);
+    });
+
+    it('is refused by storage when sent as a type the bucket does not allow', async () => {
+      const { put } = await uploadImage(PNG, 'image/png', 'text/html');
+      expect(put.ok).toBe(false);
     });
 
     it('accepts an uploaded image as a cover, and refuses a foreign one', async () => {
-      const upload = await asAdmin('post', '/admin/media/images').attach('file', PNG, 'a.png');
+      const { finish } = await uploadImage(PNG, 'image/png');
+      const upload = await finish().expect(201);
       const created = await asAdmin('post', '/admin/articles')
         .send(draft({ slug: 'admin-spec-cover', coverImageUrl: upload.body.data.url }))
         .expect(201);

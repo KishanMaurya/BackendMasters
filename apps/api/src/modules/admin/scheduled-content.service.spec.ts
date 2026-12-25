@@ -1,6 +1,7 @@
 import type { SupabaseService } from '../../supabase/supabase.service.js';
+import type { RateLimitService } from '../rate-limit/rate-limit.service.js';
 import type { RevalidationService } from './revalidation.service.js';
-import { ScheduledContentService } from './scheduled-content.service.js';
+import { SCHEDULED_LOOKBACK_MS, ScheduledContentService } from './scheduled-content.service.js';
 
 function setup(results: { count: number | null; error?: { message: string } | null }[]) {
   const windows: { gt: string; lte: string }[] = [];
@@ -19,11 +20,13 @@ function setup(results: { count: number | null; error?: { message: string } | nu
   };
   const supabase = { isConfigured: true, publicClient: { from: () => query } };
   const revalidation = { revalidateContent: vi.fn(() => Promise.resolve(true)) };
+  const limits = { prune: vi.fn(() => Promise.resolve()) };
   const service = new ScheduledContentService(
     supabase as unknown as SupabaseService,
     revalidation as unknown as RevalidationService,
+    limits as unknown as RateLimitService,
   );
-  return { service, revalidation, windows };
+  return { service, revalidation, limits, windows };
 }
 
 const T1 = new Date('2030-01-01T00:01:00Z');
@@ -58,6 +61,25 @@ describe('ScheduledContentService', () => {
     await service.check(T1);
     await service.check(T2);
     expect(windows[1]?.gt).toBe(windows[0]?.gt);
+  });
+
+  it('looks back a fixed window when run by the outside scheduler', async () => {
+    const { service, revalidation, limits, windows } = setup([{ count: 1 }]);
+    await service.runFromScheduler(T2);
+    expect(windows[0]).toEqual({
+      gt: new Date(T2.getTime() - SCHEDULED_LOOKBACK_MS).toISOString(),
+      lte: T2.toISOString(),
+    });
+    expect(revalidation.revalidateContent).toHaveBeenCalledOnce();
+    expect(limits.prune).toHaveBeenCalledOnce();
+  });
+
+  it('does not start a timer on Lambda, where EventBridge runs it instead', () => {
+    vi.stubEnv('AWS_LAMBDA_FUNCTION_NAME', 'backendmasters-api');
+    const { service } = setup([]);
+    service.onModuleInit();
+    expect((service as unknown as { timer?: unknown }).timer).toBeUndefined();
+    vi.unstubAllEnvs();
   });
 
   it('does not start a timer without Supabase', () => {

@@ -44,6 +44,7 @@ export interface HealthStatus {
 export const RATE_LIMIT_BUCKETS = [
   'search',
   'article-view',
+  'article-feedback',
   'sign-in-address',
   'sign-in-account',
 ] as const;

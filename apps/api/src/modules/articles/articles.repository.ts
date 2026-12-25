@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { ArticleDetail, ArticleSummary } from '@backendmasters/shared';
+import type { ArticleDetail, ArticleSummary, FeedbackReason } from '@backendmasters/shared';
 import { databaseFailure } from '../../common/http/database-error.js';
 import { SupabaseService } from '../../supabase/supabase.service.js';
 import {
@@ -15,6 +15,9 @@ const SUMMARY_COLUMNS = `id, slug, title, description, cover_image_url, reading_
 const TAG_FILTER = ', tag_filter:article_tags!inner(tags!inner(slug))';
 const DETAIL_COLUMNS = `${SUMMARY_COLUMNS}, content, seo_title, seo_description, updated_at,
   author:profiles(display_name, avatar_url), article_tags(tags(slug, name))`;
+
+/** Some of the most read may since have been unpublished, so more are looked up than returned. */
+const POPULAR_SPARE = 10;
 
 /** PostgREST's error for a page starting beyond the last row. */
 const RANGE_NOT_SATISFIABLE = 'PGRST103';
@@ -58,13 +61,40 @@ export class ArticlesRepository {
     return data ? toArticleDetail(data as unknown as ArticleDetailRow) : null;
   }
 
-  /**
-   * Records one view of a published article, returning false when there is none with this slug.
-   * The lookup uses the anonymous client, so RLS decides what counts as published and due. Readers
-   * can't write views, so the insert alone uses the server's own client. Nothing about the reader
-   * is stored.
-   */
+  /** Records one view, returning false when no published article has this slug. */
   async recordView(slug: string): Promise<boolean> {
+    const id = await this.findPublishedId(slug);
+    if (!id) return false;
+
+    const { error } = await this.supabase.adminClient
+      .from('article_views')
+      .insert({ article_id: id });
+    if (error) throw databaseFailure('Recording an article view', error);
+    return true;
+  }
+
+  /** Records one answer, returning false when no published article has this slug. */
+  async recordFeedback(
+    slug: string,
+    helpful: boolean,
+    reason: FeedbackReason | null,
+  ): Promise<boolean> {
+    const id = await this.findPublishedId(slug);
+    if (!id) return false;
+
+    const { error } = await this.supabase.adminClient
+      .from('article_feedback')
+      .insert({ article_id: id, helpful, reason });
+    if (error) throw databaseFailure('Recording article feedback', error);
+    return true;
+  }
+
+  /**
+   * Readers can't write views or feedback, so only those inserts use the server's own client. This
+   * lookup uses the anonymous one, so RLS decides what counts as published and due. Nothing about
+   * the reader is stored.
+   */
+  private async findPublishedId(slug: string): Promise<string | null> {
     const { data, error } = await this.supabase.publicClient
       .from('articles')
       .select('id')
@@ -72,15 +102,38 @@ export class ArticlesRepository {
       .eq('slug', slug)
       .maybeSingle();
 
-    if (error) throw databaseFailure('Finding an article to count a view', error);
-    if (!data) return false;
+    if (error) throw databaseFailure('Finding a published article', error);
+    return data?.id ?? null;
+  }
 
-    const { error: insertError } = await this.supabase.adminClient
-      .from('article_views')
-      .insert({ article_id: data.id });
+  /**
+   * Most read first. Readers can't see view counts, so the server's own client reads the order,
+   * and the anonymous one reads the articles, so RLS still decides which are published and due.
+   */
+  async findPopular(limit: number): Promise<ArticleSummary[]> {
+    const { data: ranked, error: rankError } = await this.supabase.adminClient
+      .from('popular_articles')
+      .select('article_id')
+      .order('views', { ascending: false })
+      .order('last_viewed_at', { ascending: false })
+      .limit(limit + POPULAR_SPARE);
+    if (rankError) throw databaseFailure('Ranking articles by views', rankError);
 
-    if (insertError) throw databaseFailure('Recording an article view', insertError);
-    return true;
+    // Every column of a view is typed as nullable.
+    const ids = ranked.map((row) => row.article_id).filter((id) => id !== null);
+    if (ids.length === 0) return [];
+
+    const { data, error } = await this.supabase.publicClient
+      .from('articles')
+      .select(SUMMARY_COLUMNS)
+      .eq('status', 'published')
+      .in('id', ids);
+    if (error) throw databaseFailure('Reading popular articles', error);
+
+    const articles = new Map(
+      (data as unknown as ArticleSummaryRow[]).map((row) => [row.id, toArticleSummary(row)]),
+    );
+    return ids.flatMap((id) => articles.get(id) ?? []).slice(0, limit);
   }
 
   /** Every published slug, for prerendering. PostgREST caps a response at 1000 rows. */

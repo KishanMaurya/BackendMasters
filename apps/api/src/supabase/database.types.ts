@@ -3,6 +3,46 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      article_feedback: {
+        Row: {
+          article_id: string;
+          created_at: string;
+          helpful: boolean;
+          id: string;
+          reason: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          article_id: string;
+          created_at?: string;
+          helpful: boolean;
+          id?: string;
+          reason?: string | null;
+        };
+        Update: {
+          article_id?: string;
+          created_at?: string;
+          helpful?: boolean;
+          id?: string;
+          reason?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'article_feedback_article_id_fkey';
+            columns: ['article_id'];
+            isOneToOne: false;
+            referencedRelation: 'article_feedback_summary';
+            referencedColumns: ['article_id'];
+          },
+          {
+            foreignKeyName: 'article_feedback_article_id_fkey';
+            columns: ['article_id'];
+            isOneToOne: false;
+            referencedRelation: 'articles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       article_tags: {
         Row: {
           article_id: string;
@@ -21,6 +61,13 @@ export type Database = {
           tag_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'article_tags_article_id_fkey';
+            columns: ['article_id'];
+            isOneToOne: false;
+            referencedRelation: 'article_feedback_summary';
+            referencedColumns: ['article_id'];
+          },
           {
             foreignKeyName: 'article_tags_article_id_fkey';
             columns: ['article_id'];
@@ -58,6 +105,13 @@ export type Database = {
           visitor_hash?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'article_views_article_id_fkey';
+            columns: ['article_id'];
+            isOneToOne: false;
+            referencedRelation: 'article_feedback_summary';
+            referencedColumns: ['article_id'];
+          },
           {
             foreignKeyName: 'article_views_article_id_fkey';
             columns: ['article_id'];
@@ -178,6 +232,13 @@ export type Database = {
             foreignKeyName: 'bookmarks_article_id_fkey';
             columns: ['article_id'];
             isOneToOne: false;
+            referencedRelation: 'article_feedback_summary';
+            referencedColumns: ['article_id'];
+          },
+          {
+            foreignKeyName: 'bookmarks_article_id_fkey';
+            columns: ['article_id'];
+            isOneToOne: false;
             referencedRelation: 'articles';
             referencedColumns: ['id'];
           },
@@ -239,6 +300,13 @@ export type Database = {
           position?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: 'curriculum_lessons_article_id_fkey';
+            columns: ['article_id'];
+            isOneToOne: true;
+            referencedRelation: 'article_feedback_summary';
+            referencedColumns: ['article_id'];
+          },
           {
             foreignKeyName: 'curriculum_lessons_article_id_fkey';
             columns: ['article_id'];
@@ -511,6 +579,25 @@ export type Database = {
         };
         Relationships: [];
       };
+      rate_limit_windows: {
+        Row: {
+          hits: number;
+          key: string;
+          reset_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          hits: number;
+          key: string;
+          reset_at: string;
+        };
+        Update: {
+          hits?: number;
+          key?: string;
+          reset_at?: string;
+        };
+        Relationships: [];
+      };
       tags: {
         Row: {
           created_at: string;
@@ -538,6 +625,22 @@ export type Database = {
       };
     };
     Views: {
+      article_feedback_summary: {
+        Row: {
+          article_id: string;
+          helpful: number | null;
+          incomplete: number | null;
+          incorrect: number | null;
+          level: number | null;
+          not_helpful: number | null;
+          other: number | null;
+          slug: string;
+          title: string;
+          unclear: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       category_summaries: {
         Row: {
           article_count: number | null;
@@ -550,9 +653,41 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      popular_articles: {
+        Row: {
+          article_id: string;
+          last_viewed_at: string | null;
+          views: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'article_views_article_id_fkey';
+            columns: ['article_id'];
+            isOneToOne: false;
+            referencedRelation: 'article_feedback_summary';
+            referencedColumns: ['article_id'];
+          },
+          {
+            foreignKeyName: 'article_views_article_id_fkey';
+            columns: ['article_id'];
+            isOneToOne: false;
+            referencedRelation: 'articles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Functions: {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      rate_limit_hit: {
+        Args: { p_key: string; p_limit: number; p_window_ms: number };
+        Returns: {
+          allowed: boolean;
+          retry_after_seconds: number;
+        }[];
+      };
+      rate_limit_prune: { Args: Record<PropertyKey, never>; Returns: number };
       save_article: {
         Args: {
           p_category_id: string;

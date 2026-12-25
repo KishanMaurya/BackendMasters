@@ -8,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 import { INTERNAL_SECRET_HEADER } from '@backendmasters/shared';
+import { callerAddress } from '../../common/http/lambda.js';
 import type { Env } from '../../config/env.js';
 import { hasInternalSecret } from './internal-secret.js';
 import { RateLimitService } from './rate-limit.service.js';
@@ -27,7 +28,7 @@ export class DirectRateLimitGuard implements CanActivate {
     private readonly limits: RateLimitService,
   ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const http = context.switchToHttp();
     const request = http.getRequest<Request>();
     if (UNLIMITED_PATHS.has(request.path)) return true;
@@ -35,7 +36,7 @@ export class DirectRateLimitGuard implements CanActivate {
     const secret = this.config.get('REVALIDATE_SECRET', { infer: true });
     if (hasInternalSecret(request.headers[INTERNAL_SECRET_HEADER], secret)) return true;
 
-    const { allowed, retryAfterSeconds } = this.limits.checkDirect(request.ip ?? 'unknown');
+    const { allowed, retryAfterSeconds } = await this.limits.checkDirect(callerAddress(request));
     if (allowed) return true;
 
     http.getResponse<Response>().setHeader('Retry-After', String(retryAfterSeconds));
