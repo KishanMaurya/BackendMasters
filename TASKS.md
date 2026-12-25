@@ -128,13 +128,29 @@ From the learnsystem.design review.
 - [x] Predict-first quizzes in articles, with the explanation hidden until the reader answers
 - [x] Mark articles, problems and questions complete, with progress on track cards and track pages. Saved in the browser
 - [ ] Links from answers to related articles and explainers
-- [ ] Simulators with real numbers
-- [ ] "Break it" mode on the architecture explorer
+- [x] Simulators with real numbers: the System Design Lab at `/lab`
+- [x] "Break it" mode: in the lab, take down one instance or all of them
 - [ ] Multi-language code tabs in articles
 - [ ] Daily question and streak
 - [ ] Bottom tab bar on phones
 - [x] Curriculum: numbered modules of articles at `/curriculum`, managed in the admin, with lesson topics, progress, and previous and next lessons
-- [ ] Apply the curriculum migration to hosted Supabase, then create the modules in the admin
+- [ ] Create the curriculum modules in the admin
+- [x] API ready for AWS Lambda: shared rate-limit counts, a scheduled endpoint for EventBridge, direct image uploads, and a SAM template
+- [ ] Apply the rate-limit, article-feedback and popular-articles migrations to hosted Supabase, then deploy the API to Lambda
+
+## Platform expansion
+
+From the brief of 25 December 2026. The order and reasons are in `docs/ROADMAP.md`.
+
+- [x] System Design Lab: twelve components, live results, four challenges with goals and solutions, undo, saved designs
+- [x] Six career roadmaps with steps to tick off, and My learning: next steps, streak, progress, saved and recent items
+- [x] Code playground for JavaScript and TypeScript: examples, exercises, an editor on DSA problems, runnable code in articles
+- [x] Quizzes and flashcards on twelve topics: levels, timed tests, scores, review of missed questions, bookmarks, spaced repetition
+- [x] Glossary of 69 terms with search, and article extras: prerequisites, key takeaways, share, feedback with an admin page
+- [x] Fuller homepage: roadmaps, case studies, playground, popular articles, DSA and AWS, glossary
+- [ ] Newsletter sign-up, once a provider is chosen
+- [ ] New categories, each once it has three articles
+- [ ] Java and Go in the playground, if a hosted runner is worth paying for
 
 ## After launch
 
@@ -142,5 +158,5 @@ From the learnsystem.design review.
 - [ ] Redirects for changed article slugs
 - [ ] Remove unused images from storage
 - [ ] Multi-factor sign-in for administrators
-- [ ] A content security policy
+- [ ] A content security policy (it must allow the playground: see `docs/ARCHITECTURE.md`)
 - [ ] Keep the language choice across DSA problems

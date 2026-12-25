@@ -79,12 +79,20 @@ describe('renderMarkdown', () => {
     ['IMPORTANT', 'Important'],
     ['WARNING', 'Warning'],
     ['CAUTION', 'Caution'],
+    ['PREREQUISITES', 'Before you start'],
+    ['TAKEAWAYS', 'Key takeaways'],
   ])('turns [!%s] into a note', async (marker, label) => {
     const { html } = await render(`> [!${marker}]\n> Be careful here.`);
     expect(html).toContain(`aria-label="${label}"`);
     expect(html).toContain('Be careful here.');
     expect(html).not.toContain(`[!${marker}]`);
     expect(html).not.toContain('<blockquote');
+  });
+
+  it('leaves no empty paragraph when a list follows the marker directly', async () => {
+    const { html } = await render('> [!TAKEAWAYS]\n> - One\n> - Two');
+    expect(html).toContain('<li>Two</li>');
+    expect(html).not.toContain('<p></p>');
   });
 
   it('collects h2 and h3 for the contents, with unique ids matching the page', async () => {
@@ -159,5 +167,14 @@ describe('renderMarkdown', () => {
       expect(html).toContain('role="alert"');
       expect(html).toContain('Mark exactly one option as correct');
     });
+  });
+
+  it('offers to run only the code marked for it, and highlights it as usual', async () => {
+    const { html } = await render('```ts-run\nconst a: number = 1;\n```');
+    expect(html).toContain('Run this code');
+    expect(html).toContain('TypeScript');
+    expect(html).toContain('shiki');
+    expect((await render('```ts\nconst a = 1;\n```')).html).not.toContain('Run this code');
+    expect((await render('```go-run\nfunc main() {}\n```')).html).not.toContain('Run this code');
   });
 });

@@ -1,4 +1,10 @@
-import { articleData, breadcrumbData, serializeJsonLd, websiteData } from './structured-data';
+import {
+  articleData,
+  breadcrumbData,
+  glossaryData,
+  serializeJsonLd,
+  websiteData,
+} from './structured-data';
 
 const SITE = 'https://backendmasters.in';
 
@@ -47,6 +53,25 @@ describe('articleData', () => {
 
   it('leaves out a missing image', () => {
     expect(articleData(SITE, article)).not.toHaveProperty('image');
+  });
+});
+
+describe('glossaryData', () => {
+  it('gives each term its own address in the set', () => {
+    const data = glossaryData('https://backendmasters.in', {
+      name: 'Glossary',
+      path: '/glossary',
+      terms: [{ name: 'Latency', definition: 'How long.', path: '/glossary#latency' }],
+    });
+    expect(data.hasDefinedTerm).toEqual([
+      {
+        '@type': 'DefinedTerm',
+        name: 'Latency',
+        description: 'How long.',
+        url: 'https://backendmasters.in/glossary#latency',
+        inDefinedTermSet: 'https://backendmasters.in/glossary',
+      },
+    ]);
   });
 });
 

@@ -7,6 +7,7 @@ import { PageLinks } from '@/components/catalog/page-links';
 import { CategoryCard } from '@/components/catalog/category-card';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { CATEGORIES } from '@/features/catalog/categories';
+import { TermMatches } from '@/features/glossary/components/term-matches';
 import { checkRateLimit, clientAddress } from '@/features/rate-limit/rate-limit';
 import { getAllTags, searchContent } from '../queries';
 import { parseSearchFilters, RESULTS_PER_PAGE, searchHref } from '../search-params';
@@ -75,6 +76,8 @@ export async function SearchResults({
           Search
         </button>
       </Form>
+
+      {filters.q && filters.page === 1 && <TermMatches query={filters.q} />}
 
       {!filters.q ? (
         <section aria-labelledby="browse" className="space-y-4">

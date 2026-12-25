@@ -7,10 +7,13 @@ import {
   type AdminCategory,
   type AdminIdentity,
   type AdminTag,
+  type ArticleFeedbackSummary,
   type ArticleState,
   type CategorySlug,
   type DashboardStats,
   type Difficulty,
+  type FeedbackReason,
+  type ImageUploadTicket,
   type UploadedImage,
 } from '@backendmasters/shared';
 
@@ -144,6 +147,30 @@ class ViewCountsDto {
   last30Days: number;
 }
 
+export class ArticleFeedbackSummaryDto implements ArticleFeedbackSummary {
+  @ApiProperty({ format: 'uuid' })
+  articleId: string;
+
+  @ApiProperty()
+  slug: string;
+
+  @ApiProperty()
+  title: string;
+
+  @ApiProperty()
+  helpful: number;
+
+  @ApiProperty()
+  notHelpful: number;
+
+  @ApiProperty({
+    description: 'How often each reason was given',
+    type: 'object',
+    additionalProperties: { type: 'number' },
+  })
+  reasons: Record<FeedbackReason, number>;
+}
+
 export class DashboardStatsDto implements DashboardStats {
   @ApiProperty({ type: ArticleCountsDto })
   articles: ArticleCountsDto;
@@ -170,4 +197,12 @@ export class DashboardStatsDto implements DashboardStats {
 export class UploadedImageDto implements UploadedImage {
   @ApiProperty()
   url: string;
+}
+
+export class ImageUploadTicketDto implements ImageUploadTicket {
+  @ApiProperty()
+  path: string;
+
+  @ApiProperty({ description: 'Send the image here with PUT, within two hours' })
+  uploadUrl: string;
 }

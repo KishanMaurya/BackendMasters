@@ -16,6 +16,18 @@ RUN npm run build --workspace @backendmasters/shared \
 FROM node:24-alpine
 ENV NODE_ENV=production
 WORKDIR /repo
+
+# AWS Lambda: the Lambda Web Adapter turns each invocation into an HTTP request to this server.
+# Lambda starts it as an extension; anywhere else it never runs, so this image suits any host.
+COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 /lambda-adapter /opt/extensions/lambda-adapter
+# Both the server and the adapter read PORT.
+ENV PORT=4000
+# Ready once the port accepts connections. The health endpoint calls Supabase, which would slow
+# every cold start.
+ENV AWS_LWA_READINESS_CHECK_PROTOCOL=tcp
+# Where the EventBridge schedule's events are posted. See ScheduledTasksController.
+ENV AWS_LWA_PASS_THROUGH_PATH=/api/v1/internal/scheduled-tasks
+
 COPY --from=build /repo/package.json ./
 COPY --from=build /repo/node_modules ./node_modules
 COPY --from=build /repo/packages/shared/package.json packages/shared/

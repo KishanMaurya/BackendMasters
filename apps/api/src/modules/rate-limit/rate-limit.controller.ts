@@ -14,7 +14,7 @@ export class RateLimitController {
 
   @Post()
   @HttpCode(HttpStatus.OK)
-  check(@Body() { bucket, key }: RateLimitCheckDto): RateLimitResult {
+  check(@Body() { bucket, key }: RateLimitCheckDto): Promise<RateLimitResult> {
     return this.limits.check(bucket, key);
   }
 }

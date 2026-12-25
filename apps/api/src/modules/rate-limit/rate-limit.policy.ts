@@ -9,6 +9,8 @@ export const BUCKET_RULES: Record<RateLimitBucket, WindowRule> = {
   search: { limit: 60, windowMs: MINUTE },
   // Each browser already sends one view per article per day.
   'article-view': { limit: 30, windowMs: 10 * MINUTE },
+  // One answer an article, so this is a quick reader going through several.
+  'article-feedback': { limit: 10, windowMs: 10 * MINUTE },
   'sign-in-address': { limit: 10, windowMs: 15 * MINUTE },
   'sign-in-account': { limit: 5, windowMs: 15 * MINUTE },
 };

@@ -11,6 +11,11 @@ import { isActivePath } from './nav-links';
 const PRIMARY_LINKS = [
   { label: 'Home', href: '/' },
   { label: 'Learning paths', href: '/learn' },
+  { label: 'My learning', href: '/my-learning' },
+  { label: 'System Design Lab', href: '/lab' },
+  { label: 'Code Playground', href: '/playground' },
+  { label: 'Quizzes and flashcards', href: '/practice' },
+  { label: 'Glossary', href: '/glossary' },
   { label: 'Search', href: '/search' },
   { label: 'About', href: '/about' },
 ];

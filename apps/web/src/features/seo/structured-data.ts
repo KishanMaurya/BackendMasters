@@ -46,6 +46,30 @@ export function articleData(siteUrl: string, article: ArticleData) {
   };
 }
 
+export interface GlossaryData {
+  name: string;
+  path: string;
+  terms: readonly { name: string; definition: string; path: string }[];
+}
+
+export function glossaryData(siteUrl: string, { name, path, terms }: GlossaryData) {
+  const url = new URL(path, siteUrl).href;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'DefinedTermSet',
+    '@id': url,
+    name,
+    url,
+    hasDefinedTerm: terms.map((term) => ({
+      '@type': 'DefinedTerm',
+      name: term.name,
+      description: term.definition,
+      url: new URL(term.path, siteUrl).href,
+      inDefinedTermSet: url,
+    })),
+  };
+}
+
 export function websiteData(siteUrl: string) {
   return {
     '@context': 'https://schema.org',

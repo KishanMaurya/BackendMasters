@@ -1,10 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { ArticleDetail, ArticleSummary } from '@backendmasters/shared';
+import type { ArticleDetail, ArticleFeedbackInput, ArticleSummary } from '@backendmasters/shared';
 import { Paginated } from '../../common/http/paginated.js';
 import { ArticlesRepository } from './articles.repository.js';
 import type { ListArticlesQuery } from './dto/list-articles.query.js';
 
 const RELATED_LIMIT = 3;
+const POPULAR_LIMIT = 10;
 
 @Injectable()
 export class ArticlesService {
@@ -17,6 +18,10 @@ export class ArticlesService {
 
   listSlugs(): Promise<string[]> {
     return this.articles.findAllSlugs();
+  }
+
+  getPopular(): Promise<ArticleSummary[]> {
+    return this.articles.findPopular(POPULAR_LIMIT);
   }
 
   /** Same category first, topped up with the newest articles so the section is rarely empty. */
@@ -41,6 +46,16 @@ export class ArticlesService {
 
   async recordView(slug: string): Promise<void> {
     const recorded = await this.articles.recordView(slug);
+    if (!recorded) throw new NotFoundException('Article not found');
+  }
+
+  /** A reason only means something for a no, so one sent with a yes is dropped. */
+  async recordFeedback(slug: string, { helpful, reason }: ArticleFeedbackInput): Promise<void> {
+    const recorded = await this.articles.recordFeedback(
+      slug,
+      helpful,
+      helpful ? null : (reason ?? null),
+    );
     if (!recorded) throw new NotFoundException('Article not found');
   }
 

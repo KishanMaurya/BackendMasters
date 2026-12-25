@@ -11,7 +11,10 @@ export interface Heading {
   level: 2 | 3;
 }
 
-const NOTE_MARKER = /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/;
+/** "js-run" and "ts-run" mark code a reader can run. */
+const RUNNABLE = /^(js|javascript|ts|typescript)-run$/;
+
+const NOTE_MARKER = /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION|PREREQUISITES|TAKEAWAYS)\]\s*/;
 
 function languageOf(code: Element): string | undefined {
   const classes = code.properties.className;
@@ -22,7 +25,8 @@ function languageOf(code: Element): string | undefined {
 
 async function transformCodeBlock(pre: Element, code: Element): Promise<void> {
   const source = toString(code).replace(/\n$/, '');
-  const language = normalizeLanguage(languageOf(code));
+  const runnable = RUNNABLE.exec(languageOf(code) ?? '');
+  const language = normalizeLanguage(runnable?.[1] ?? languageOf(code));
 
   if (languageOf(code) === 'mermaid') {
     pre.properties = { dataMermaid: 'true', dataCode: source };
@@ -50,11 +54,15 @@ async function transformCodeBlock(pre: Element, code: Element): Promise<void> {
     ...highlighted.properties,
     dataCode: source,
     dataLanguage: languageLabel(language),
+    ...(runnable ? { dataRunnable: 'true' } : {}),
   };
   pre.children = highlighted.children;
 }
 
-/** Turns GitHub-style `> [!NOTE]` blockquotes into notes. */
+/**
+ * Turns GitHub-style `> [!NOTE]` blockquotes into notes. PREREQUISITES and TAKEAWAYS are our own,
+ * for what to know before an article and what to remember after it.
+ */
 function transformNote(blockquote: Element): void {
   const paragraph = blockquote.children.find(
     (child): child is Element => child.type === 'element' && child.tagName === 'p',
@@ -67,6 +75,10 @@ function transformNote(blockquote: Element): void {
 
   first.value = first.value.slice(match[0].length);
   if (first.value === '') paragraph.children.shift();
+  // A list follows its marker directly, which leaves the marker's paragraph empty.
+  if (paragraph.children.length === 0) {
+    blockquote.children = blockquote.children.filter((child) => child !== paragraph);
+  }
   blockquote.tagName = 'aside';
   blockquote.properties = { dataNote: match[1].toLowerCase() };
 }

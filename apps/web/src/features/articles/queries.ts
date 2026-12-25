@@ -22,7 +22,9 @@ export type ArticleListResult = ArticleSummary[] | null;
 /** The API asks for this to be revalidated when content changes. See app/api/revalidate. */
 export const CONTENT_CACHE_TAG = 'content';
 
-const HOME_PAGE_SIZE = 6;
+const FEATURED_SIZE = 6;
+/** Enough to fill the homepage even when the newest are all featured. */
+const LATEST_SIZE = 12;
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 function retrySoon() {
@@ -45,14 +47,27 @@ export async function getFeaturedArticles(): Promise<ArticleListResult> {
   'use cache';
   cacheLife('hours');
   cacheTag(CONTENT_CACHE_TAG);
-  return listArticles({ featured: 'true', pageSize: String(HOME_PAGE_SIZE) });
+  return listArticles({ featured: 'true', pageSize: String(FEATURED_SIZE) });
 }
 
 export async function getLatestArticles(): Promise<ArticleListResult> {
   'use cache';
   cacheLife('hours');
   cacheTag(CONTENT_CACHE_TAG);
-  return listArticles({ pageSize: String(HOME_PAGE_SIZE) });
+  return listArticles({ pageSize: String(LATEST_SIZE) });
+}
+
+/** Most read first. The homepage does without them if this fails. */
+export async function getPopularArticles(): Promise<ArticleSummary[]> {
+  'use cache';
+  cacheLife('hours');
+  cacheTag(CONTENT_CACHE_TAG);
+  try {
+    return (await apiFetch<ArticleSummary[]>('/articles/popular')).data;
+  } catch {
+    retrySoon();
+    return [];
+  }
 }
 
 export async function getArticlesByCategory(slug: CategorySlug): Promise<ArticleListResult> {
@@ -144,6 +159,19 @@ export async function getRelatedArticles(slug: string): Promise<ArticleSummary[]
   try {
     const { data } = await apiFetch<ArticleSummary[]>(`/articles/${slug}/related`);
     return data;
+  } catch {
+    retrySoon();
+    return [];
+  }
+}
+
+/** What's published, for pages that link to an article only once it's there. */
+export async function getPublishedSlugs(): Promise<string[]> {
+  'use cache';
+  cacheLife('hours');
+  cacheTag(CONTENT_CACHE_TAG);
+  try {
+    return (await apiFetch<string[]>('/articles/slugs')).data;
   } catch {
     retrySoon();
     return [];

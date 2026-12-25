@@ -36,7 +36,7 @@ export function CompleteButton({
         <Icon aria-hidden className="size-4" />
         {done ? 'Completed' : 'Mark as complete'}
       </button>
-      <span className="text-xs text-muted-foreground">Saved in this browser only.</span>
+      <span className="text-xs text-muted-foreground">Kept in this browser only.</span>
     </div>
   );
 }

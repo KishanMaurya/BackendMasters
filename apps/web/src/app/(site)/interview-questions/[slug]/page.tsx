@@ -5,6 +5,8 @@ import { LevelBadge } from '@/components/catalog/difficulty-badge';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { renderArticle } from '@/features/articles/rendered-article';
 import { PracticeMode } from '@/features/interview/components/practice-mode';
+import { RememberView } from '@/features/learning/components/remember-view';
+import { SaveButton } from '@/features/learning/components/save-button';
 import { CompleteButton } from '@/features/progress/components/complete-button';
 import {
   interviewHref,
@@ -76,6 +78,7 @@ export default async function InterviewQuestionPage({
           { name: question.title, path: `/interview-questions/${question.slug}` },
         ])}
       />
+      <RememberView kind="question" slug={question.slug} title={question.title} />
       <header className="border-b">
         <div className="mx-auto max-w-4xl space-y-4 px-4 py-10 sm:px-6 sm:py-14">
           <nav aria-label="Breadcrumb">
@@ -109,6 +112,7 @@ export default async function InterviewQuestionPage({
             )}
             <LevelBadge level={question.level} />
           </p>
+          <SaveButton kind="question" slug={question.slug} title={question.title} />
         </div>
       </header>
 

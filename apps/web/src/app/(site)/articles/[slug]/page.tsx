@@ -5,11 +5,15 @@ import { notFound } from 'next/navigation';
 import { Eyebrow } from '@/components/catalog/section-heading';
 import { ArticleGrid } from '@/features/articles/components/article-grid';
 import { formatDate } from '@/features/articles/components/article-card';
+import { ArticleFeedback } from '@/features/articles/components/article-feedback';
 import { ReadingProgress } from '@/features/articles/components/reading-progress';
+import { ShareButton } from '@/features/articles/components/share-button';
 import { TableOfContents } from '@/features/articles/components/table-of-contents';
 import { ViewCounter } from '@/features/articles/components/view-counter';
 import { LessonBadge, LessonNav } from '@/features/curriculum/components/lesson-nav';
 import { getLessonContext } from '@/features/curriculum/queries';
+import { RememberView } from '@/features/learning/components/remember-view';
+import { SaveButton } from '@/features/learning/components/save-button';
 import { CompleteButton } from '@/features/progress/components/complete-button';
 import { listingHref } from '@/features/articles/listing-params';
 import { getArticle, getArticleSlugs, getRelatedArticles } from '@/features/articles/queries';
@@ -87,6 +91,7 @@ export default async function ArticlePage({ params }: PageProps<'/articles/[slug
       />
       <ReadingProgress targetId={ARTICLE_BODY_ID} />
       <ViewCounter slug={article.slug} />
+      <RememberView kind="article" slug={article.slug} title={article.title} />
 
       <header className="border-b">
         <div className="mx-auto max-w-7xl space-y-5 px-4 py-10 sm:px-6 sm:py-14">
@@ -138,6 +143,10 @@ export default async function ArticlePage({ params }: PageProps<'/articles/[slug
               </div>
             )}
           </dl>
+          <div className="flex flex-wrap gap-2">
+            <SaveButton kind="article" slug={article.slug} title={article.title} />
+            <ShareButton title={article.title} path={`/articles/${article.slug}`} />
+          </div>
         </div>
       </header>
 
@@ -183,6 +192,7 @@ export default async function ArticlePage({ params }: PageProps<'/articles/[slug
             track={article.categorySlug}
             className="mt-10 border-t pt-6"
           />
+          <ArticleFeedback slug={article.slug} className="mt-6 border-t pt-6" />
           {lesson && <LessonNav lesson={lesson} className="mt-8" />}
         </div>
       </div>

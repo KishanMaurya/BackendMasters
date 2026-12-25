@@ -1,17 +1,32 @@
 import { Injectable } from '@nestjs/common';
 import type { RateLimitBucket, RateLimitResult } from '@backendmasters/shared';
-import { FixedWindowLimiter } from './fixed-window-limiter.js';
+import { SupabaseService } from '../../supabase/supabase.service.js';
 import { BUCKET_RULES, DIRECT_RULE } from './rate-limit.policy.js';
+import {
+  DatabaseRateLimitStore,
+  MemoryRateLimitStore,
+  type RateLimitStore,
+} from './rate-limit.store.js';
 
 @Injectable()
 export class RateLimitService {
-  private readonly limiter = new FixedWindowLimiter();
+  private readonly store: RateLimitStore;
 
-  check(bucket: RateLimitBucket, key: string, now?: number): RateLimitResult {
-    return this.limiter.hit(`${bucket}:${key}`, BUCKET_RULES[bucket], now);
+  constructor(supabase: SupabaseService) {
+    this.store = supabase.isConfigured
+      ? new DatabaseRateLimitStore(supabase)
+      : new MemoryRateLimitStore();
   }
 
-  checkDirect(address: string, now?: number): RateLimitResult {
-    return this.limiter.hit(`direct:${address}`, DIRECT_RULE, now);
+  check(bucket: RateLimitBucket, key: string): Promise<RateLimitResult> {
+    return this.store.hit(`${bucket}:${key}`, BUCKET_RULES[bucket]);
+  }
+
+  checkDirect(address: string): Promise<RateLimitResult> {
+    return this.store.hit(`direct:${address}`, DIRECT_RULE);
+  }
+
+  prune(): Promise<void> {
+    return this.store.prune();
   }
 }

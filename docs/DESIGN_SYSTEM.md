@@ -93,7 +93,8 @@ The brief lists seven tools and also says to choose the lightest fit. This is ho
 | **Motion** (`motion/react`)  | Not installed yet          | Everything in Phase 2 was achievable without it. Add it in Phase 6 if an explainer needs gesture or layout animation |
 | **React `<ViewTransition>`** | Live                       | Page crossfades, with no extra library. Browsers without support swap instantly                                      |
 | **Mermaid**                  | Phase 4, dynamic import    | Loaded for a diagram on the first screen, otherwise after the first scroll                                           |
-| **React Flow**               | Live, dynamic import       | Only on `/system-design`, about 60 KB, loaded when the explorer nears the screen                                     |
+| **React Flow**               | Live, dynamic import       | On `/system-design`, about 60 KB, loaded when the explorer nears the screen, and on `/lab`                           |
+| **CodeMirror**               | Live, dynamic import       | The code editor on `/playground`, DSA problems and runnable article code. Loaded when a reader opens it              |
 | **GSAP**                     | Not installed until needed | Added only if a scroll-story explainer can't be done with Motion                                                     |
 | **Lottie**                   | Not planned                | Would need external After Effects assets; SVG/CSS covers small loaders at lower weight                               |
 

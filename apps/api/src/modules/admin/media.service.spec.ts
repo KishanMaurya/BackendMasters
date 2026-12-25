@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { AdminContext } from '../../common/auth/admin.guard.js';
 import type { SupabaseService } from '../../supabase/supabase.service.js';
-import { detectImageType, MediaService } from './media.service.js';
+import { detectImageType, MediaService, UPLOAD_PATH } from './media.service.js';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]);
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
@@ -30,9 +30,22 @@ describe('detectImageType', () => {
 });
 
 describe('MediaService', () => {
-  function setup() {
+  const PATH = '2026/0b7c3f5e-6a51-4f7e-9a39-3c2f1d4e5a6b.png';
+
+  function setup(stored?: Blob) {
     const storage = {
-      upload: vi.fn(() => Promise.resolve({ error: null })),
+      createSignedUploadUrl: vi.fn((path: string) =>
+        Promise.resolve({
+          data: { signedUrl: `https://storage/sign/${path}?token=t` },
+          error: null,
+        }),
+      ),
+      download: vi.fn(() =>
+        Promise.resolve(
+          stored ? { data: stored, error: null } : { data: null, error: { message: 'missing' } },
+        ),
+      ),
+      remove: vi.fn(() => Promise.resolve({ error: null })),
       getPublicUrl: vi.fn((path: string) => ({ data: { publicUrl: `https://cdn/${path}` } })),
     };
     const clientForUser = vi.fn(() => ({ storage: { from: () => storage } }));
@@ -40,25 +53,39 @@ describe('MediaService', () => {
     return { service, storage, clientForUser };
   }
 
-  it('refuses a missing or disguised file without uploading', async () => {
-    const { service, storage } = setup();
-    await expect(service.uploadImage(ADMIN, undefined)).rejects.toThrow(BadRequestException);
-    await expect(service.uploadImage(ADMIN, Buffer.from('<svg/>'))).rejects.toThrow(
-      BadRequestException,
-    );
-    expect(storage.upload).not.toHaveBeenCalled();
-  });
-
-  it('uploads as the admin, under a random name, with the detected type', async () => {
+  it('hands out a link for a random path, as the admin', async () => {
     const { service, storage, clientForUser } = setup();
-    const { url } = await service.uploadImage(ADMIN, PNG);
+    const ticket = await service.startUpload(ADMIN, 'image/webp');
 
     expect(clientForUser).toHaveBeenCalledWith('token');
-    expect(url).toMatch(/^https:\/\/cdn\/\d{4}\/[0-9a-f-]{36}\.png$/);
-    expect(storage.upload).toHaveBeenCalledWith(
-      expect.stringMatching(/\.png$/),
-      PNG,
-      expect.objectContaining({ contentType: 'image/png', upsert: false }),
+    expect(ticket.path).toMatch(UPLOAD_PATH);
+    expect(ticket.path).toMatch(/\.webp$/);
+    expect(storage.createSignedUploadUrl).toHaveBeenCalledWith(ticket.path);
+    expect(ticket.uploadUrl).toBe(`https://storage/sign/${ticket.path}?token=t`);
+  });
+
+  it('accepts a real image of the type it claimed', async () => {
+    const { service, storage } = setup(new Blob([PNG], { type: 'image/png' }));
+    expect(await service.finishUpload(ADMIN, PATH)).toEqual({ url: `https://cdn/${PATH}` });
+    expect(storage.remove).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a disguised file', new Blob(['<svg onload="alert(1)"/>'], { type: 'image/png' })],
+    ['a different image type than claimed', new Blob([JPEG], { type: 'image/png' })],
+    ['a stored type that differs from the bytes', new Blob([PNG], { type: 'text/html' })],
+  ])('deletes %s', async (_, stored) => {
+    const { service, storage } = setup(stored);
+    await expect(service.finishUpload(ADMIN, PATH)).rejects.toThrow(BadRequestException);
+    expect(storage.remove).toHaveBeenCalledWith([PATH]);
+  });
+
+  it('refuses paths it never handed out, and uploads that never arrived', async () => {
+    const { service, storage } = setup();
+    await expect(service.finishUpload(ADMIN, '../../other-bucket/x.png')).rejects.toThrow(
+      BadRequestException,
     );
+    await expect(service.finishUpload(ADMIN, PATH)).rejects.toThrow(BadRequestException);
+    expect(storage.remove).not.toHaveBeenCalled();
   });
 });

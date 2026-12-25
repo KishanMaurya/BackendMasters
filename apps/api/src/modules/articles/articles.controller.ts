@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
 import {
   ApiNoContentResponse,
   ApiNotFoundResponse,
@@ -11,6 +11,7 @@ import { ApiOkEnvelope } from '../../common/http/api-envelope.decorator.js';
 import type { Paginated } from '../../common/http/paginated.js';
 import { ArticlesService } from './articles.service.js';
 import { ArticleDetailDto, ArticleSummaryDto } from './dto/article.dto.js';
+import { ArticleFeedbackDto } from './dto/feedback.dto.js';
 import { ListArticlesQuery } from './dto/list-articles.query.js';
 import { SlugParam } from './dto/slug.param.js';
 
@@ -34,6 +35,17 @@ export class ArticlesController {
     return this.articles.listSlugs();
   }
 
+  // Declared before :slug too, so "popular" is reserved as well.
+  @Get('popular')
+  @ApiOperation({
+    summary: 'The most read published articles of the last 90 days',
+    description: 'In order, most read first. The number of views isn’t included.',
+  })
+  @ApiOkEnvelope(ArticleSummaryDto, { isArray: true })
+  popular(): Promise<ArticleSummary[]> {
+    return this.articles.getPopular();
+  }
+
   @Get(':slug/related')
   @ApiOperation({ summary: 'Up to three related published articles' })
   @ApiOkEnvelope(ArticleSummaryDto, { isArray: true })
@@ -52,6 +64,21 @@ export class ArticlesController {
   @ApiNotFoundResponse({ description: 'No published article has this slug' })
   recordView(@Param() { slug }: SlugParam): Promise<void> {
     return this.articles.recordView(slug);
+  }
+
+  @Post(':slug/feedback')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Record whether a published article helped',
+    description: 'Called by the website. Stores the answer only, nothing about the reader.',
+  })
+  @ApiNoContentResponse({ description: 'The answer was recorded' })
+  @ApiNotFoundResponse({ description: 'No published article has this slug' })
+  recordFeedback(
+    @Param() { slug }: SlugParam,
+    @Body() feedback: ArticleFeedbackDto,
+  ): Promise<void> {
+    return this.articles.recordFeedback(slug, feedback);
   }
 
   @Get(':slug')

@@ -19,6 +19,7 @@ const CATEGORY = '22222222-2222-4222-8222-222222222222';
 const ROUTES: ['get' | 'post' | 'put' | 'patch' | 'delete', string][] = [
   ['get', '/admin/me'],
   ['get', '/admin/stats'],
+  ['get', '/admin/feedback'],
   ['get', '/admin/articles'],
   ['get', `/admin/articles/${ID}`],
   ['post', '/admin/articles'],
@@ -32,7 +33,8 @@ const ROUTES: ['get' | 'post' | 'put' | 'patch' | 'delete', string][] = [
   ['post', '/admin/tags'],
   ['patch', `/admin/tags/${ID}`],
   ['delete', `/admin/tags/${ID}`],
-  ['post', '/admin/media/images'],
+  ['post', '/admin/media/uploads'],
+  ['post', '/admin/media/uploads/complete'],
   ['get', '/admin/dsa-problems'],
   ['get', `/admin/dsa-problems/${ID}`],
   ['post', '/admin/dsa-problems'],
@@ -124,6 +126,7 @@ describe('Admin API (no database)', () => {
 
   it.each([
     ['a reserved slug', { slug: 'slugs' }],
+    ['another reserved slug', { slug: 'popular' }],
     ['an invalid slug', { slug: 'Not Valid' }],
     ['a blank title', { title: '   ' }],
     ['a bad category id', { categoryId: 'nope' }],
@@ -155,19 +158,19 @@ describe('Admin API (no database)', () => {
       .expect(400);
   });
 
-  it('refuses an image over the size limit', async () => {
-    await asAdmin('post', '/admin/media/images')
-      .attach('file', Buffer.alloc(5 * 1024 * 1024 + 1), 'big.png')
-      .expect(413);
+  it.each([
+    ['an SVG', { contentType: 'image/svg+xml' }],
+    ['no type', {}],
+  ])('refuses to start an upload for %s', async (_, body) => {
+    await asAdmin('post', '/admin/media/uploads').send(body).expect(400);
   });
 
-  it('refuses a file disguised as an image', async () => {
-    await asAdmin('post', '/admin/media/images')
-      .attach('file', Buffer.from('<svg onload="alert(1)"/>'), {
-        filename: 'photo.png',
-        contentType: 'image/png',
-      })
-      .expect(400);
+  it.each([
+    ['another bucket', '../avatars/a.png'],
+    ['a path it never handed out', 'covers/photo.png'],
+    ['a script', '2026/0b7c3f5e-6a51-4f7e-9a39-3c2f1d4e5a6b.html'],
+  ])('refuses to finish an upload in %s', async (_, path) => {
+    await asAdmin('post', '/admin/media/uploads/complete').send({ path }).expect(400);
   });
 
   it.each([

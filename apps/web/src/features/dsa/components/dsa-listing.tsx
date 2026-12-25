@@ -1,16 +1,12 @@
 import Link from 'next/link';
 import { DSA_TOPICS, type Difficulty } from '@backendmasters/shared';
-import { DifficultyBadge } from '@/components/catalog/difficulty-badge';
 import { FilterChip } from '@/components/catalog/filter-chip';
 import { PageLinks } from '@/components/catalog/page-links';
 import { dsaHref, parseDsaFilters, PROBLEMS_PER_PAGE } from '../listing-params';
 import { getDsaPage, getDsaTopicCounts } from '../queries';
+import { ProblemList } from './problem-list';
 
 const DIFFICULTIES: readonly Difficulty[] = ['easy', 'medium', 'hard'];
-
-export function topicName(slug: string): string {
-  return DSA_TOPICS.find((topic) => topic.slug === slug)?.name ?? slug;
-}
 
 export async function DsaListing({
   searchParams,
@@ -82,24 +78,7 @@ export async function DsaListing({
         </p>
       ) : (
         <>
-          <ul className="divide-y rounded-xl border bg-card">
-            {page.items.map((problem) => (
-              <li key={problem.id}>
-                <Link
-                  href={`/dsa/${problem.slug}`}
-                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4 transition-colors duration-(--motion-fast) hover:bg-muted/50"
-                >
-                  <span className="min-w-0">
-                    <span className="block font-medium">{problem.title}</span>
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {topicName(problem.topic)}
-                    </span>
-                  </span>
-                  <DifficultyBadge difficulty={problem.difficulty} />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <ProblemList problems={page.items} />
           <PageLinks
             page={filters.page}
             pages={Math.ceil(page.pagination.total / PROBLEMS_PER_PAGE)}

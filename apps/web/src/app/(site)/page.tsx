@@ -2,8 +2,13 @@ import { Suspense } from 'react';
 import { ArticleGridSkeleton } from '@/features/articles/components/article-card';
 import { ArticlesSection } from '@/features/home/articles-section';
 import { CategoriesSection } from '@/features/home/categories-section';
+import { GlossarySection } from '@/features/home/glossary-section';
 import { Hero } from '@/features/home/hero';
 import { InterviewSection } from '@/features/home/interview-section';
+import { LabSection } from '@/features/home/lab-section';
+import { PlaygroundSection } from '@/features/home/playground-section';
+import { PracticeSection } from '@/features/home/practice-section';
+import { RoadmapsSection } from '@/features/home/roadmaps-section';
 import { JsonLd } from '@/features/seo/json-ld';
 import { pageMetadata } from '@/features/seo/metadata';
 import { websiteData } from '@/features/seo/structured-data';
@@ -21,7 +26,10 @@ export default function HomePage() {
     <>
       <JsonLd data={websiteData(env.NEXT_PUBLIC_SITE_URL)} />
       <Hero />
+      <RoadmapsSection />
       <CategoriesSection />
+      <LabSection />
+      <PlaygroundSection />
       <Suspense
         fallback={
           <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6">
@@ -31,7 +39,9 @@ export default function HomePage() {
       >
         <ArticlesSection />
       </Suspense>
+      <PracticeSection />
       <InterviewSection />
+      <GlossarySection />
     </>
   );
 }

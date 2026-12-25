@@ -46,7 +46,7 @@ export function NavLinks() {
       {NAV_ITEMS.map((item) => {
         const active = isActivePath(pathname, item.href);
         return (
-          <li key={item.href} className="flex">
+          <li key={item.href} className={item.wide ? 'hidden xl:flex' : 'flex'}>
             <Link
               href={item.href}
               aria-current={active ? 'page' : undefined}
@@ -54,7 +54,7 @@ export function NavLinks() {
               onFocus={(event) => moveTo(event.currentTarget)}
               onBlur={moveToActive}
               className={cn(
-                'flex h-full items-center rounded-md px-3 text-sm whitespace-nowrap transition-colors duration-(--motion-fast) hover:text-foreground',
+                'flex h-full items-center rounded-md px-2 text-sm xl:px-3 whitespace-nowrap transition-colors duration-(--motion-fast) hover:text-foreground',
                 active ? 'text-foreground' : 'text-muted-foreground',
               )}
             >

@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { Eyebrow } from '@/components/catalog/section-heading';
 import { getCategory } from '@/features/catalog/categories';
+import { PracticeInvite } from '@/features/practice/components/practice-invite';
 
 export function InterviewSection() {
   const { topics, href } = getCategory('interview-questions');
@@ -55,6 +56,10 @@ export function InterviewSection() {
           </li>
         ))}
       </ul>
+
+      <div className="lg:col-span-2">
+        <PracticeInvite />
+      </div>
     </section>
   );
 }

@@ -61,3 +61,32 @@ describe('ArticlesService.recordView', () => {
     await expect(withRecordView(false).recordView('a')).rejects.toBeInstanceOf(NotFoundException);
   });
 });
+
+describe('ArticlesService.recordFeedback', () => {
+  function withFeedback(recorded: boolean) {
+    const recordFeedback = vi.fn().mockResolvedValue(recorded);
+    return {
+      recordFeedback,
+      service: new ArticlesService({ recordFeedback } as unknown as ArticlesRepository),
+    };
+  }
+
+  it('keeps the reason for a no and drops one sent with a yes', async () => {
+    const { service, recordFeedback } = withFeedback(true);
+    await service.recordFeedback('a', { helpful: false, reason: 'unclear' });
+    await service.recordFeedback('a', { helpful: false });
+    await service.recordFeedback('a', { helpful: true, reason: 'unclear' });
+    expect(recordFeedback.mock.calls).toEqual([
+      ['a', false, 'unclear'],
+      ['a', false, null],
+      ['a', true, null],
+    ]);
+  });
+
+  it('answers 404 when no published article has the slug', async () => {
+    const { service } = withFeedback(false);
+    await expect(service.recordFeedback('a', { helpful: true })).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+});

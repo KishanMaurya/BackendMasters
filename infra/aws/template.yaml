@@ -1,0 +1,89 @@
+# The BackendMasters API on AWS Lambda. Deploy with the AWS SAM CLI; see docs/DEPLOYMENT.md.
+#
+#   sam build --template-file infra/aws/template.yaml
+#   sam deploy --guided
+#
+# Creates the function from apps/api/Dockerfile, a Function URL for the website to call, a
+# schedule that runs the once-a-minute tasks, and a log group that keeps logs for two weeks.
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: BackendMasters API
+
+Parameters:
+  SupabaseUrl:
+    Type: String
+    Description: Supabase project URL, such as https://<ref>.supabase.co
+  SupabasePublishableKey:
+    Type: String
+    Description: Supabase publishable key
+  SupabaseSecretKey:
+    Type: String
+    NoEcho: true
+    Description: Supabase secret key. Kept on this function only, never on Vercel
+  CorsOrigins:
+    Type: String
+    Default: https://backendmasters.in
+  WebRevalidateUrl:
+    Type: String
+    Default: https://backendmasters.in/api/revalidate
+  RevalidateSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+    Description: The same value as REVALIDATE_SECRET on Vercel. Generate with openssl rand -hex 32
+
+Resources:
+  Api:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      # Graviton: cheaper per second than x86.
+      Architectures: [arm64]
+      # More memory also means more CPU, which shortens cold starts.
+      MemorySize: 1024
+      # The website gives up after 5 seconds, so nothing needs longer.
+      Timeout: 15
+      LoggingConfig:
+        LogGroup: !Ref ApiLogs
+      Environment:
+        Variables:
+          SUPABASE_URL: !Ref SupabaseUrl
+          SUPABASE_PUBLISHABLE_KEY: !Ref SupabasePublishableKey
+          SUPABASE_SECRET_KEY: !Ref SupabaseSecretKey
+          CORS_ORIGINS: !Ref CorsOrigins
+          WEB_REVALIDATE_URL: !Ref WebRevalidateUrl
+          REVALIDATE_SECRET: !Ref RevalidateSecret
+      # Only the website's server calls the API, so it needs no custom domain. The website
+      # proves itself with REVALIDATE_SECRET; everyone else is rate-limited per address.
+      FunctionUrlConfig:
+        AuthType: NONE
+      Events:
+        # Publishes scheduled articles and prunes rate-limit counters. The Lambda Web Adapter
+        # posts these events to AWS_LWA_PASS_THROUGH_PATH, set in the Dockerfile.
+        EveryMinute:
+          Type: Schedule
+          Properties:
+            Schedule: rate(1 minute)
+    Metadata:
+      DockerContext: ../..
+      Dockerfile: apps/api/Dockerfile
+
+  # Since October 2025 a public Function URL also needs lambda:InvokeFunction. SAM grants
+  # lambda:InvokeFunctionUrl; this adds the other, limited to calls through the URL.
+  ApiUrlInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Api
+      Action: lambda:InvokeFunction
+      Principal: '*'
+      InvokedViaFunctionUrl: true
+
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 14
+
+Outputs:
+  FunctionUrl:
+    Description: Set API_URL on Vercel to this, followed by api/v1
+    Value: !GetAtt ApiUrl.FunctionUrl

@@ -9,6 +9,45 @@ const heading = 'font-mono text-xs tracking-widest text-muted-foreground upperca
 const link =
   'text-sm text-foreground/80 transition-colors duration-(--motion-fast) hover:text-primary';
 
+const PRACTISE_LINKS = [
+  { label: 'Learning roadmaps', href: '/learn' },
+  { label: 'Curriculum', href: '/curriculum' },
+  { label: 'System Design Lab', href: '/lab' },
+  { label: 'Code Playground', href: '/playground' },
+  { label: 'Quizzes and flashcards', href: '/practice' },
+  { label: 'Glossary', href: '/glossary' },
+  { label: 'My learning', href: '/my-learning' },
+] as const;
+
+const ABOUT_LINKS = [
+  { label: `About ${BRAND.name}`, href: '/about' },
+  { label: 'All articles', href: '/articles' },
+  { label: 'Contact', href: '/about#contact' },
+] as const;
+
+function LinkColumn({
+  label,
+  links,
+}: {
+  label: string;
+  links: readonly { label: string; href: string }[];
+}) {
+  return (
+    <nav aria-label={label} className="space-y-4">
+      <h2 className={heading}>{label}</h2>
+      <ul className="space-y-2.5">
+        {links.map(({ label: text, href }) => (
+          <li key={href}>
+            <Link href={href} className={link}>
+              {text}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t">
@@ -35,50 +74,29 @@ export function SiteFooter() {
           </ul>
         </nav>
 
-        <nav aria-label="About" className="space-y-4">
-          <h2 className={heading}>About</h2>
-          <ul className="space-y-2.5">
-            <li>
-              <Link href="/about" className={link}>
-                About {BRAND.name}
-              </Link>
-            </li>
-            <li>
-              <Link href="/articles" className={link}>
-                All articles
-              </Link>
-            </li>
-            <li>
-              <Link href="/learn" className={link}>
-                Learning paths
-              </Link>
-            </li>
-            <li>
-              <Link href="/about#contact" className={link}>
-                Contact
-              </Link>
-            </li>
-          </ul>
-        </nav>
+        <LinkColumn label="Practise" links={PRACTISE_LINKS} />
 
-        <nav aria-label="Social media" className="space-y-4">
-          <h2 className={heading}>Follow</h2>
-          <ul className="space-y-2.5">
-            {SOCIAL_LINKS.map((social) => (
-              <li key={social.href}>
-                <a
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`${link} inline-flex items-center gap-1`}
-                >
-                  {social.label}
-                  <ArrowUpRight className="size-3.5" aria-hidden />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <div className="space-y-10">
+          <LinkColumn label="About" links={ABOUT_LINKS} />
+          <nav aria-label="Social media" className="space-y-4">
+            <h2 className={heading}>Follow</h2>
+            <ul className="space-y-2.5">
+              {SOCIAL_LINKS.map((social) => (
+                <li key={social.href}>
+                  <a
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${link} inline-flex items-center gap-1`}
+                  >
+                    {social.label}
+                    <ArrowUpRight className="size-3.5" aria-hidden />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
       </div>
       <div className="border-t">
         <p className="mx-auto max-w-7xl px-4 py-5 text-xs text-muted-foreground sm:px-6">
